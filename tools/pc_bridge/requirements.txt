@@ -1,0 +1,4 @@
+bleak>=0.22
+opencc-python-reimplemented>=0.1.7
+esptool>=4.8
+pyserial>=3.5

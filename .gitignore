@@ -11,3 +11,8 @@ managed_components/
 /.agents/skills/passport-build
 /.agents/skills/passport-device-test
 /.agents/skills/passport-debug
+
+# Local Python virtual environment and user-specific bridge config (may contain API keys).
+.venv/
+tools/pc_bridge/config.json
+tools/pc_bridge/gui.log

@@ -42,5 +42,8 @@ esp_err_t bsp_audio_wake(void);
 esp_err_t bsp_audio_write(const void *pcm, size_t bytes);
 esp_err_t bsp_audio_read(void *pcm, size_t bytes);
 
+// 丢弃 I2S RX DMA 中残留的旧数据（开始新一轮录音前调用，避免开头混入投闲期间的缓冲）。
+void bsp_audio_flush_rx(void);
+
 // 输出音量 0..100(%)。
 void bsp_audio_set_volume(uint8_t percent);

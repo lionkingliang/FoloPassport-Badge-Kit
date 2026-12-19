@@ -564,6 +564,13 @@ esp_err_t bsp_audio_read(void *pcm, size_t bytes) {
     return esp_codec_dev_read(s_dev, pcm, bytes) == 0 ? ESP_OK : ESP_FAIL;
 }
 
+void bsp_audio_flush_rx(void) {
+    if (!s_rx) return;
+    // 重启 RX 通道清空 DMA 缓冲，避免把上一轮/空闲期间的旧音频当作新录音开头。
+    (void)i2s_channel_disable(s_rx);
+    (void)i2s_channel_enable(s_rx);
+}
+
 void bsp_audio_set_volume(uint8_t percent) {
     s_volume = percent > 100 ? 100 : percent;
     if (s_dev && s_opened && !s_sleeping) esp_codec_dev_set_out_vol(s_dev, s_volume);

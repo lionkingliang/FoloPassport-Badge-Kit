@@ -1,0 +1,27 @@
+{
+  "_说明": "复制为 config.json 后修改。api_key 建议留空并改用环境变量 VOICE_BRIDGE_API_KEY / OPENAI_API_KEY。",
+  "_本地识别示例": "asr.engine=command, asr.command=[\"python\", \"D:/asr/transcribe.py\", \"{wav}\"]，脚本把识别文本打印到标准输出即可；或 whisper.cpp: [\"whisper-cli\", \"-m\", \"ggml-small.bin\", \"-l\", \"zh\", \"-nt\", \"-f\", \"{wav}\"]",
+  "_云端识别示例": "asr.engine=openai, asr.base_url=\"https://api.openai.com/v1\", asr.model=\"whisper-1\", asr.api_key 或环境变量 OPENAI_API_KEY",
+  "_本地服务示例": "whisper.cpp server / faster-whisper / vllm 等提供 /v1/audio/transcriptions 的服务，base_url 填对应地址（默认 http://127.0.0.1:8000/v1），api_key 可留空",
+  "_润色说明": "polish.enabled=true 时，识别后调用 DeepSeek/OpenAI 兼容 /chat/completions 润色；api_key 留空则读 DEEPSEEK_API_KEY / VOICE_BRIDGE_POLISH_API_KEY；润色失败保留原始识别结果。",
+  "device_name": "FoloPassport-Mic",
+  "service_uuid": "5a1b0001-7c3e-4f2a-9b6d-1a2b3c4d5e6f",
+  "auto_paste": true,
+  "asr": {
+    "engine": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "api_key": "",
+    "model": "whisper-1",
+    "language": "zh",
+    "timeout_s": 60,
+    "command": []
+  },
+  "polish": {
+    "enabled": false,
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "timeout_s": 20,
+    "prompt": ""
+  }
+}
