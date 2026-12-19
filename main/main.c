@@ -11,6 +11,8 @@
 //   下键单击    清屏（清除识别结果并回到录音主界面）。
 //   下键双击    结果文字较多时翻到下一页（循环，状态行显示页码）。
 //   下键长按    撤销电脑端刚粘贴的文本（发送 SEND -> 电脑端模拟回车；UNDO -> Ctrl+Z）。
+//   双击 OK     进入/退出设置界面（设置项：熄屏时间；设置中上/下键切换，保存到 NVS）。
+//   熄屏        空闲达到设定时间后关闭背光；按任意键先唤醒（该次按键不触发动作）。
 //
 // 线程模型：
 //   按键回调（esp_timer 任务）与 NimBLE 回调只把事件写入 s_msg_queue；
@@ -68,6 +70,7 @@ typedef struct {
 static QueueHandle_t s_msg_queue;
 static key_guard_t s_key_guard;
 static volatile bool s_input_ready;
+static volatile int64_t s_wake_ignore_until_us;
 static vp_ctl_t s_ctl;
 
 static void post_msg(const app_msg_t *msg)
@@ -90,6 +93,14 @@ static void on_key(bsp_btn_t btn, bsp_btn_ev_t ev, void *user)
         return;
     }
     if (!s_input_ready || !s_msg_queue) return;
+    // 熄屏状态下按任意键：只唤醒屏幕，并忽略随后的 release/click 事件，避免误触发动作。
+    const int64_t now_us = esp_timer_get_time();
+    if (app_ui_screen_is_off()) {
+        app_ui_wake_screen();
+        s_wake_ignore_until_us = now_us + 600LL * 1000;
+        return;
+    }
+    if (now_us < s_wake_ignore_until_us) return;
     app_msg_t msg;
     memset(&msg, 0, sizeof(msg));
     msg.type = MSG_BTN;
@@ -185,6 +196,38 @@ static void handle_message(const app_msg_t *msg)
     case MSG_BTN: {
         const bsp_btn_t btn = (bsp_btn_t)msg->btn;
         const bsp_btn_ev_t bev = (bsp_btn_ev_t)msg->ev;
+        // 双击 OK：进入/退出设置界面。
+        if (btn == BSP_BTN_OK && bev == BSP_BTN_DOUBLE) {
+            if (app_ui_settings_open()) {
+                app_ui_settings_close_view();
+                s_ctl.error[0] = '\0';
+                s_ctl.status[0] = '\0';
+                ESP_LOGI(TAG, "双击 OK：退出设置");
+            } else {
+                if (s_ctl.state == VP_ST_RECORDING || s_ctl.state == VP_ST_SENDING) {
+                    voice_capture_abort();
+                }
+                s_ctl.state = s_ctl.connected ? VP_ST_READY : VP_ST_WAITING;
+                s_ctl.error[0] = '\0';
+                s_ctl.status[0] = '\0';
+                app_ui_settings_open_view();
+                ESP_LOGI(TAG, "双击 OK：进入设置");
+            }
+            has_event = false;
+            break;
+        }
+        if (app_ui_settings_open()) {
+            // 设置界面：上/下键单击切换熄屏时间选项；其余按键忽略。
+            if (btn == BSP_BTN_UP && bev == BSP_BTN_CLICK) {
+                app_ui_settings_step(-1);
+                ESP_LOGI(TAG, "设置：熄屏时间上一项");
+            } else if (btn == BSP_BTN_DOWN && bev == BSP_BTN_CLICK) {
+                app_ui_settings_step(1);
+                ESP_LOGI(TAG, "设置：熄屏时间下一项");
+            }
+            has_event = false;
+            break;
+        }
         if (btn == BSP_BTN_OK && bev == BSP_BTN_PRESS) {
             ev = VP_EV_OK_PRESS;
         } else if (btn == BSP_BTN_OK && bev == BSP_BTN_RELEASE) {

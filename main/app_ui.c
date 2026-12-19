@@ -9,9 +9,11 @@
 #include "bsp_battery.h"
 #include "bsp_display.h"
 
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "lvgl.h"
+#include "nvs.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -35,6 +37,14 @@ LV_FONT_DECLARE(app_font_16);
 
 #define HINT_TEXT    "上键发送  下键清屏"
 #define SHORT_RESULT_MAX_CHARS 35  // 不超过该字数的结果显示在初始界面小框，超过则进入大文字框模式
+#define UI_BACKLIGHT_ON 85
+#define TIMEOUT_OPTION_COUNT 6
+
+// 熄屏时间选项（秒）：0 表示永不熄屏。
+static const uint16_t k_timeout_secs[TIMEOUT_OPTION_COUNT] = {15, 30, 60, 120, 300, 0};
+static const char *const k_timeout_names[TIMEOUT_OPTION_COUNT] = {
+    "15 秒", "30 秒", "1 分钟", "2 分钟", "5 分钟", "永不"
+};
 
 static SemaphoreHandle_t s_mux;
 static lv_timer_t *s_timer;
@@ -53,6 +63,19 @@ static lv_obj_t *s_status_label;
 static lv_obj_t *s_card;
 static lv_obj_t *s_card_label;
 static lv_obj_t *s_hint_label;
+static lv_obj_t *s_main_scr;
+static lv_obj_t *s_settings_scr;
+static lv_obj_t *s_setting_value_label;
+
+// 设置与熄屏状态（跨任务读写用 volatile 标志，LVGL 操作统一在定时器里执行）
+static volatile bool s_settings_open;
+static volatile bool s_screen_off;
+static uint32_t s_last_activity_ms;
+static uint16_t s_screen_timeout_s = 30;
+static int s_timeout_idx = 1;
+static bool s_applied_settings_open;
+static bool s_applied_screen_off;
+static int s_applied_timeout_idx = -1;
 
 // 文本缓存：仅在变化时写入标签，减少重绘
 static char s_cache_link[32];
@@ -109,6 +132,68 @@ static void set_label_if_changed(lv_obj_t *label, char *cache, size_t cache_size
     lv_label_set_text(label, cache);
 }
 
+static uint32_t now_ms(void)
+{
+    return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
+static void load_screen_timeout(void)
+{
+    uint16_t secs = 30;
+    nvs_handle_t h;
+    if (nvs_open("app_cfg", NVS_READONLY, &h) == ESP_OK) {
+        (void)nvs_get_u16(h, "screen_to", &secs);
+        nvs_close(h);
+    }
+    int idx = -1;
+    for (int i = 0; i < TIMEOUT_OPTION_COUNT; i++) {
+        if (k_timeout_secs[i] == secs) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) idx = 1;  // 默认 30 秒
+    s_timeout_idx = idx;
+    s_screen_timeout_s = k_timeout_secs[idx];
+}
+
+static void save_screen_timeout(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("app_cfg", NVS_READWRITE, &h) == ESP_OK) {
+        (void)nvs_set_u16(h, "screen_to", s_screen_timeout_s);
+        (void)nvs_commit(h);
+        nvs_close(h);
+    }
+}
+
+static void build_settings_ui(void)
+{
+    lv_obj_t *scr = lv_obj_create(NULL);
+    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(UI_BG), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+    s_settings_scr = scr;
+
+    lv_obj_t *title = mk_label(scr, 20, 34, 200, 28, UI_TEXT, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(title, "设置");
+
+    lv_obj_t *card = mk_box(scr, 14, 86, 212, 128, UI_CARD, 16);
+    lv_obj_t *name = mk_label(card, 16, 16, 180, 24, UI_INK, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(name, "熄屏时间");
+    s_setting_value_label = mk_label(card, 16, 62, 180, 30, 0x1D4ED8, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_align(s_setting_value_label, LV_TEXT_ALIGN_CENTER, 0);
+
+    lv_obj_t *hint1 = mk_label(scr, 10, 244, 220, 22, UI_MUTED, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_align(hint1, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(hint1, "上键 / 下键 切换");
+
+    lv_obj_t *hint2 = mk_label(scr, 10, 288, 220, 22, UI_MUTED, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_align(hint2, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(hint2, "双击 OK 返回");
+}
+
 static void build_ui(void)
 {
     lv_obj_t *scr = lv_obj_create(NULL);
@@ -152,6 +237,7 @@ static void build_ui(void)
     s_last_mic_color = 0xFFFFFFFFU;
     s_last_result_mode = false;
     s_page_index = 0;
+    s_main_scr = scr;
 
     lv_screen_load(scr);
 }
@@ -228,6 +314,32 @@ static void refresh_view(void)
     const bool dirty = s_view_dirty;
     s_view_dirty = false;
     xSemaphoreGive(s_mux);
+
+    // 熄屏计时：录音/发送/识别期间保持亮屏；设置页与主界面同样的空闲超时。
+    const uint32_t now = now_ms();
+    const bool busy = (v.state == VP_ST_RECORDING || v.state == VP_ST_SENDING ||
+                       v.state == VP_ST_RECOGNIZING);
+    if (busy && !s_screen_off) s_last_activity_ms = now;
+    if (!s_screen_off && s_screen_timeout_s > 0 && !busy &&
+        (now - s_last_activity_ms) >= (uint32_t)s_screen_timeout_s * 1000u) {
+        s_screen_off = true;
+    }
+    if (s_screen_off != s_applied_screen_off) {
+        s_applied_screen_off = s_screen_off;
+        bsp_display_backlight(s_screen_off ? 0 : UI_BACKLIGHT_ON);
+    }
+
+    // 设置界面切换与当前选项文字刷新。
+    if (s_settings_open != s_applied_settings_open) {
+        s_applied_settings_open = s_settings_open;
+        lv_screen_load(s_settings_open ? s_settings_scr : s_main_scr);
+        s_cache_status[0] = '\0';
+        s_cache_card[0] = '\0';
+    }
+    if (s_settings_open && s_applied_timeout_idx != s_timeout_idx) {
+        s_applied_timeout_idx = s_timeout_idx;
+        lv_label_set_text(s_setting_value_label, k_timeout_names[s_timeout_idx]);
+    }
 
     // 录音/发送瞬间显示录音界面；结果超过 35 字时进入大文字框模式，
     // 35 字以内显示在初始界面小框；初始无结果且无错误时不显示文字框。
@@ -358,7 +470,15 @@ void app_ui_init(void)
     s_mux = xSemaphoreCreateMutex();
     vp_ctl_init(&s_view);
     s_view_dirty = true;
+    load_screen_timeout();
+    s_last_activity_ms = now_ms();
+    s_settings_open = false;
+    s_screen_off = false;
+    s_applied_settings_open = false;
+    s_applied_screen_off = false;
+    s_applied_timeout_idx = -1;
     build_ui();
+    build_settings_ui();
     s_timer = lv_timer_create(ui_timer, 100, NULL);
 }
 
@@ -371,6 +491,7 @@ void app_ui_set_view(const vp_ctl_t *ctl)
     }
     s_view = *ctl;
     s_view_dirty = true;
+    if (!s_screen_off) s_last_activity_ms = now_ms();
     if (s_mux) xSemaphoreGive(s_mux);
 }
 
@@ -384,4 +505,43 @@ void app_ui_next_page(void)
         s_view_dirty = true;
     }
     xSemaphoreGive(s_mux);
+}
+
+bool app_ui_settings_open(void)
+{
+    return s_settings_open;
+}
+
+void app_ui_settings_open_view(void)
+{
+    s_settings_open = true;
+    s_last_activity_ms = now_ms();
+}
+
+void app_ui_settings_close_view(void)
+{
+    s_settings_open = false;
+    s_last_activity_ms = now_ms();
+}
+
+void app_ui_settings_step(int delta)
+{
+    int idx = s_timeout_idx + delta;
+    if (idx < 0) idx = TIMEOUT_OPTION_COUNT - 1;
+    if (idx >= TIMEOUT_OPTION_COUNT) idx = 0;
+    s_timeout_idx = idx;
+    s_screen_timeout_s = k_timeout_secs[idx];
+    save_screen_timeout();
+    s_last_activity_ms = now_ms();
+}
+
+bool app_ui_screen_is_off(void)
+{
+    return s_screen_off;
+}
+
+void app_ui_wake_screen(void)
+{
+    s_screen_off = false;
+    s_last_activity_ms = now_ms();
 }
