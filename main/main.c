@@ -11,7 +11,8 @@
 //   下键单击    清屏（清除识别结果并回到录音主界面）。
 //   下键双击    结果文字较多时翻到下一页（循环，状态行显示页码）。
 //   下键长按    撤销电脑端刚粘贴的文本（发送 SEND -> 电脑端模拟回车；UNDO -> Ctrl+Z）。
-//   双击 OK     进入/退出设置界面（设置项：熄屏时间；设置中上/下键切换，保存到 NVS）。
+//   双击 OK     进入/退出设置界面（设置项：熄屏时间、屏幕亮度；保存到 NVS）。
+//   设置界面    上/下键选择项，OK 单击切换值，长按 OK 返回主界面。
 //   熄屏        空闲达到设定时间后关闭背光；按任意键先唤醒（该次按键不触发动作）。
 //
 // 线程模型：
@@ -217,13 +218,21 @@ static void handle_message(const app_msg_t *msg)
             break;
         }
         if (app_ui_settings_open()) {
-            // 设置界面：上/下键单击切换熄屏时间选项；其余按键忽略。
+            // 设置界面：上/下键选择设置项，OK 单击切换值，长按 OK 返回主界面。
             if (btn == BSP_BTN_UP && bev == BSP_BTN_CLICK) {
-                app_ui_settings_step(-1);
-                ESP_LOGI(TAG, "设置：熄屏时间上一项");
+                app_ui_settings_select(-1);
+                ESP_LOGI(TAG, "设置：上一项");
             } else if (btn == BSP_BTN_DOWN && bev == BSP_BTN_CLICK) {
-                app_ui_settings_step(1);
-                ESP_LOGI(TAG, "设置：熄屏时间下一项");
+                app_ui_settings_select(1);
+                ESP_LOGI(TAG, "设置：下一项");
+            } else if (btn == BSP_BTN_OK && bev == BSP_BTN_CLICK) {
+                app_ui_settings_change();
+                ESP_LOGI(TAG, "设置：切换当前项的值");
+            } else if (btn == BSP_BTN_OK && bev == BSP_BTN_LONG) {
+                app_ui_settings_close_view();
+                s_ctl.error[0] = '\0';
+                s_ctl.status[0] = '\0';
+                ESP_LOGI(TAG, "长按 OK：返回主界面");
             }
             has_event = false;
             break;

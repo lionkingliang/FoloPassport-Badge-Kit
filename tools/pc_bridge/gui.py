@@ -114,6 +114,7 @@ class App:
         self._pending_restart = False
         self._flashing = False
         self._flash_ports: list[dict] = []
+        self._tray_icon = None
         self.history: list[dict] = []
         self.last_text = ""
 
@@ -351,6 +352,7 @@ class App:
         self.var_timeout = tk.StringVar()
         self.var_command = tk.StringVar()
         self.var_auto_paste = tk.BooleanVar(value=True)
+        self.var_hotwords = tk.StringVar()
         self.var_polish_enabled = tk.BooleanVar(value=False)
         self.var_polish_base_url = tk.StringVar()
         self.var_polish_api_key = tk.StringVar()
@@ -537,6 +539,19 @@ class App:
         )
         self.polish_prompt_entry = ttk.Entry(inner3, textvariable=self.var_polish_prompt)
         self.polish_prompt_entry.grid(row=p_row, column=1, columnspan=3, sticky="ew", pady=4)
+        p_row += 1
+
+        tk.Label(inner3, text="专业词/热词", font=self.f_body, bg=CARD, fg=TEXT).grid(
+            row=p_row, column=0, sticky="w", pady=4, padx=field_padx
+        )
+        self.hotwords_entry = ttk.Entry(inner3, textvariable=self.var_hotwords)
+        self.hotwords_entry.grid(row=p_row, column=1, columnspan=3, sticky="ew", pady=4)
+        p_row += 1
+        tk.Label(
+            inner3,
+            text="可选，逗号分隔；润色时会把读音相近的错词纠正为这些专业名词（如：烧录, 固件, 蓝牙）",
+            font=self.f_small, bg=CARD, fg=MUTED,
+        ).grid(row=p_row, column=1, columnspan=3, sticky="w")
 
         # 保存行
         save_row = tk.Frame(tab, bg=BG)
@@ -799,6 +814,7 @@ class App:
         self.var_timeout.set(form["timeout_s"])
         self.var_command.set(form["command"])
         self.var_auto_paste.set(form["auto_paste"])
+        self.var_hotwords.set(form["hotwords"])
         self.var_polish_enabled.set(form["polish_enabled"])
         self.var_polish_base_url.set(form["polish_base_url"])
         self.var_polish_api_key.set(form["polish_api_key"])
@@ -812,6 +828,7 @@ class App:
         return {
             "device_name": self.var_device.get(),
             "auto_paste": bool(self.var_auto_paste.get()),
+            "hotwords": self.var_hotwords.get(),
             "engine": self.var_engine.get(),
             "base_url": self.var_base_url.get(),
             "api_key": self.var_api_key.get(),
@@ -847,7 +864,7 @@ class App:
         state = "normal" if self.var_polish_enabled.get() else "disabled"
         for widget in (self.polish_base_url_entry, self.polish_api_key_entry,
                        self.polish_model_entry, self.polish_timeout_entry,
-                       self.polish_prompt_entry):
+                       self.polish_prompt_entry, self.hotwords_entry):
             widget.configure(state=state)
 
     def _toggle_polish_key_visible(self) -> None:
@@ -1171,6 +1188,10 @@ class App:
             self._on_flash_done(bool(ev.get("ok")), str(ev.get("message") or ""))
         elif typ == "hint":
             self._flash_hint(str(ev.get("message") or ""))
+        elif typ == "show_window":
+            self._show_window()
+        elif typ == "quit_app":
+            self._quit_app()
 
     def _poll(self) -> None:
         while True:
@@ -1206,20 +1227,140 @@ class App:
             self.timer_label.configure(text="")
         self.root.after(100, self._tick)
 
-    def _on_close(self) -> None:
-        if getattr(self, "_flashing", False):
+    def _ensure_tray(self) -> bool:
+        """创建系统托盘图标（首次隐藏窗口时按需创建）。"""
+        if self._tray_icon is not None:
+            return True
+        try:
+            import pystray
+            from PIL import Image, ImageDraw
+        except Exception as exc:  # noqa: BLE001
+            self._log(f"无法加载托盘依赖: {exc}")
+            return False
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((2, 2, 62, 62), fill=(37, 99, 235, 255))
+        draw.rounded_rectangle((25, 12, 39, 40), radius=7, fill=(255, 255, 255, 255))
+        draw.arc((19, 26, 45, 46), start=0, end=180, fill=(255, 255, 255, 255), width=4)
+        draw.line((32, 45, 32, 54), fill=(255, 255, 255, 255), width=4)
+        draw.line((23, 54, 41, 54), fill=(255, 255, 255, 255), width=4)
+        menu = pystray.Menu(
+            pystray.MenuItem(
+                "显示主窗口",
+                lambda *_: self.events.put({"type": "show_window"}),
+                default=True,
+            ),
+            pystray.MenuItem(
+                "退出",
+                lambda *_: self.events.put({"type": "quit_app"}),
+            ),
+        )
+        try:
+            icon = pystray.Icon(
+                "folo_voice_input", image, "FoloPassport 语音输入（后台运行）", menu)
+            threading.Thread(target=icon.run, name="tray-icon", daemon=True).start()
+        except Exception as exc:  # noqa: BLE001
+            self._log(f"创建托盘图标失败: {exc}")
+            return False
+        self._tray_icon = icon
+        return True
+
+    def _hide_to_tray(self) -> None:
+        """关闭窗口时隐藏到托盘，后台继续运行并保持蓝牙连接。"""
+        if not self._ensure_tray():
             messagebox.showwarning(
-                "正在烧录", "烧录进行中，请等待完成后再关闭窗口。", parent=self.root)
+                "无法隐藏到后台",
+                "缺少托盘依赖 pystray / pillow，请执行:\n"
+                "pip install -r tools/pc_bridge/requirements.txt",
+                parent=self.root,
+            )
             return
+        try:
+            self.root.withdraw()
+        except tk.TclError:
+            return
+        self._log("窗口已隐藏到托盘，程序继续在后台运行并保持连接；点击托盘图标可恢复窗口")
+        try:
+            self._tray_icon.notify(
+                "语音输入已在后台运行，点击托盘图标可恢复窗口", "FoloPassport 语音输入")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _show_window(self) -> None:
+        try:
+            self.root.deiconify()
+            self.root.lift()
+            self.root.focus_force()
+        except tk.TclError:
+            pass
+
+    def _quit_app(self) -> None:
+        """真正退出程序：停止蓝牙监听并移除托盘图标。"""
         try:
             if self.runner.running:
                 self.runner.stop(timeout=1.5)
         except Exception:  # noqa: BLE001
             pass
+        tray = getattr(self, "_tray_icon", None)
+        if tray is not None:
+            try:
+                tray.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            self._tray_icon = None
         try:
+            self.root.quit()
             self.root.destroy()
         except tk.TclError:
             pass
+
+    def _on_close(self) -> None:
+        if getattr(self, "_flashing", False):
+            messagebox.showwarning(
+                "正在烧录", "烧录进行中，请等待完成后再关闭窗口。", parent=self.root)
+            return
+        self._hide_to_tray()
+
+
+INSTANCE_PORT = 47653
+
+
+def _acquire_instance():
+    """单实例保护：已有实例在后台运行时通知它显示窗口并返回 None。"""
+    import socket
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        srv.bind(("127.0.0.1", INSTANCE_PORT))
+        srv.listen(4)
+        return srv
+    except OSError:
+        srv.close()
+        try:
+            with socket.create_connection(("127.0.0.1", INSTANCE_PORT), timeout=1.5) as conn:
+                conn.sendall(b"SHOW\n")
+        except OSError:
+            pass
+        return None
+
+
+def _serve_instance(srv, app: App) -> None:
+    while True:
+        try:
+            conn, _addr = srv.accept()
+        except OSError:
+            return
+        try:
+            data = conn.recv(16)
+            if data.strip().upper() == b"SHOW":
+                app.events.put({"type": "show_window"})
+        except OSError:
+            pass
+        finally:
+            try:
+                conn.close()
+            except OSError:
+                pass
 
 
 def main(config_path: str | None = None) -> int:
@@ -1228,6 +1369,9 @@ def main(config_path: str | None = None) -> int:
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
     enable_dpi_awareness()
+    server = _acquire_instance()
+    if server is None:
+        return 0
     path = Path(config_path) if config_path else HERE / "config.json"
     root = tk.Tk()
     root.title("FoloPassport 语音输入")
@@ -1241,7 +1385,13 @@ def main(config_path: str | None = None) -> int:
     root.minsize(int(720 * scale), int(600 * scale))
     root.configure(bg=BG)
     app = App(root, path)
+    threading.Thread(target=_serve_instance, args=(server, app), name="instance",
+                     daemon=True).start()
     app.root.mainloop()
+    try:
+        server.close()
+    except OSError:
+        pass
     return 0
 
 

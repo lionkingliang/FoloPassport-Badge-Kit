@@ -16,3 +16,6 @@ managed_components/
 .venv/
 tools/pc_bridge/config.json
 tools/pc_bridge/gui.log
+
+__pycache__/
+*.pyc

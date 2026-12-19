@@ -14,12 +14,15 @@ void app_ui_set_view(const vp_ctl_t *ctl);
 // 结果文字翻到下一页（多页时循环）；线程安全。
 void app_ui_next_page(void);
 
-// ---- 设置界面（双击 OK 进入/退出；当前设置项：熄屏时间）----
+// ---- 设置界面（双击 OK 进入/退出；长按 OK 退出）----
+// 当前设置项：熄屏时间、屏幕亮度。
 bool app_ui_settings_open(void);
 void app_ui_settings_open_view(void);
 void app_ui_settings_close_view(void);
-// 切换熄屏时间选项（-1 上一个 / +1 下一个），立即保存到 NVS 并生效。
-void app_ui_settings_step(int delta);
+// 上/下键单击：选择上一项/下一项（delta = -1 / +1）。
+void app_ui_settings_select(int delta);
+// OK 单击：切换当前选中项的值（循环），立即生效并保存到 NVS。
+void app_ui_settings_change(void);
 
 // ---- 息屏与唤醒 ----
 // 返回屏幕背光是否已熄灭（线程安全，仅读标志）。

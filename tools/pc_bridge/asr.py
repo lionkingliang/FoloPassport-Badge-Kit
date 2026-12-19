@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
+import wave
 import re
 import shlex
 import subprocess
@@ -57,6 +59,27 @@ def _api_key(cfg: dict) -> str:
         or os.environ.get("OPENAI_API_KEY")
         or ""
     )
+
+
+def wav_duration_s(wav: bytes) -> float:
+    """读取 WAV 字节串的时长（秒）；解析失败返回 0。"""
+    try:
+        with wave.open(io.BytesIO(wav), "rb") as w:
+            rate = w.getframerate()
+            if rate > 0:
+                return w.getnframes() / float(rate)
+    except Exception:  # noqa: BLE001
+        pass
+    return 0.0
+
+
+def effective_timeout(wav: bytes, cfg: dict, default: float = 120.0) -> float:
+    """识别命令超时：随录音时长自动放宽，避免长录音在识别中被误判超时。"""
+    timeout = float(cfg.get("timeout_s") or default)
+    duration = wav_duration_s(wav)
+    if duration > 0:
+        timeout = max(timeout, duration * 4.0 + 30.0)
+    return timeout
 
 
 def _is_local_url(url: str) -> bool:
@@ -167,7 +190,7 @@ def _transcribe_command(wav: bytes, cfg: dict) -> str:
         argv = [str(x).replace("{wav}", tmp.name) for x in argv]
         if not has_placeholder:
             argv.append(tmp.name)
-        timeout = float(cfg.get("timeout_s") or 120)
+        timeout = effective_timeout(wav, cfg, 120.0)
         # Windows 下避免控制台程序（whisper-cli 等）从 GUI 弹出黑色控制台窗口。
         run_kwargs: dict = {}
         if os.name == "nt":

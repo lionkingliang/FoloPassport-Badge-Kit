@@ -266,6 +266,14 @@ class AsrTest(unittest.TestCase):
         with self.assertRaises(asr.AsrError):
             asr.transcribe(b"RIFF", {"engine": "nope"})
 
+    def test_effective_timeout_scales_with_wav_duration(self) -> None:
+        wav = protocol.build_wav(b"\x00\x00" * 16000)  # 1 秒
+        self.assertAlmostEqual(asr.wav_duration_s(wav), 1.0, places=2)
+        self.assertEqual(asr.effective_timeout(wav, {"timeout_s": 120}), 120.0)
+        long_wav = protocol.build_wav(b"\x00\x00" * (16000 * 100))  # 100 秒
+        self.assertAlmostEqual(asr.effective_timeout(long_wav, {"timeout_s": 120}),
+                               430.0, places=0)
+
     def test_traditional_to_simplified(self) -> None:
         converted = asr.to_simplified("這是一個測試")
         try:
@@ -368,10 +376,12 @@ class SettingsFormTest(unittest.TestCase):
                 "timeout_s": "bad",
                 "auto_paste": False,
                 "device_name": "  Mic2  ",
+                "hotwords": " 烧录, 固件 ",
             })
             new_cfg = bridge_settings.form_to_cfg(form, cfg)
             self.assertEqual(new_cfg["device_name"], "Mic2")
             self.assertFalse(new_cfg["auto_paste"])
+            self.assertEqual(new_cfg["hotwords"], "烧录, 固件")
             self.assertEqual(new_cfg["asr"]["engine"], "command")
             self.assertEqual(new_cfg["asr"]["timeout_s"], 30)
             self.assertEqual(new_cfg["asr"]["command"], form["command"])
@@ -382,6 +392,7 @@ class SettingsFormTest(unittest.TestCase):
             again = bridge_settings.cfg_to_form(voice_bridge.load_config(str(path)))
             self.assertEqual(again["command"], form["command"])
             self.assertEqual(again["timeout_s"], "30")
+            self.assertEqual(again["hotwords"], "烧录, 固件")
 
     def test_command_list_conversion(self) -> None:
         import settings as bridge_settings
@@ -718,6 +729,46 @@ class BridgeEventTest(unittest.TestCase):
         self.assertIn("已按回车发送", logs)
         hints = [e.get("message") for e in events if e["type"] == "hint"]
         self.assertIn("已按回车发送消息", hints)
+
+    def test_hotwords_appended_to_polish_prompt(self) -> None:
+        import asyncio
+        import copy
+
+        events: list[dict] = []
+        cfg = copy.deepcopy(voice_bridge.DEFAULT_CONFIG)
+        cfg["hotwords"] = "烧录, 固件"
+        cfg["polish"].update({"enabled": True, "api_key": "k"})
+        bridge = voice_bridge.Bridge(cfg, on_event=events.append)
+        seen: dict[str, str] = {}
+        orig_tr, orig_deliver, orig_polish = (
+            asr.transcribe, inject.deliver_text, polish.polish_text
+        )
+        asr.transcribe = lambda _wav, _cfg: "烧乌测试"
+        inject.deliver_text = lambda _text, _auto: "clipboard"
+
+        def fake_polish(text, pcfg):
+            seen["prompt"] = str(pcfg.get("prompt", ""))
+            return "烧录测试"
+
+        polish.polish_text = fake_polish
+        try:
+            async def scenario():
+                bridge.on_ctrl(None, b"REC_START 16000 16 1 adpcm")
+                bridge.on_audio(None, bytes([protocol.FRAME_AUDIO, 0, 0, 0x70]))
+                bridge.on_audio(
+                    None,
+                    bytes([protocol.FRAME_END]) + struct.pack("<I", 2) + bytes([0]),
+                )
+                await asyncio.sleep(0.1)
+            asyncio.run(scenario())
+        finally:
+            asr.transcribe, inject.deliver_text, polish.polish_text = (
+                orig_tr, orig_deliver, orig_polish
+            )
+        self.assertIn("烧录, 固件", seen.get("prompt", ""))
+        self.assertIn("专业术语表", seen.get("prompt", ""))
+        result = [e for e in events if e["type"] == "result"]
+        self.assertEqual(result[0]["text"], "烧录测试")
 
     def test_send_text_chunks_to_device(self) -> None:
         import asyncio

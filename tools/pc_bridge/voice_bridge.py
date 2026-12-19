@@ -42,6 +42,7 @@ DEFAULT_CONFIG = {
     "device_name": protocol.DEFAULT_DEVICE_NAME,
     "service_uuid": protocol.SERVICE_UUID,
     "auto_paste": True,
+    "hotwords": "",
     "asr": {
         "engine": "openai",
         # 默认指向本地 OpenAI 兼容 whisper 服务；云端改为 https://api.openai.com/v1 并配置密钥。
@@ -304,8 +305,18 @@ class Bridge:
         polish_elapsed = 0.0
         if text:
             self.info(f"识别原文（{asr_elapsed:.1f}s）: {raw_text}")
-            polish_cfg = self.cfg.get("polish") or {}
+            polish_cfg = dict(self.cfg.get("polish") or {})
             if polish_cfg.get("enabled"):
+                hotwords = str(self.cfg.get("hotwords") or "").strip()
+                if hotwords:
+                    base_prompt = (
+                        str(polish_cfg.get("prompt") or "").strip() or polish.DEFAULT_PROMPT
+                    )
+                    polish_cfg["prompt"] = (
+                        base_prompt
+                        + " 专业术语表（语音识别结果中读音相近的错词请直接替换为下列正确写法）："
+                        + hotwords + "。"
+                    )
                 await self.notify_ctrl("STATUS:正在润色...")
                 self.emit("processing", active=True, stage="polish")
                 tp = time.monotonic()

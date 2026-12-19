@@ -42,6 +42,7 @@ def cfg_to_form(cfg: dict) -> dict:
     return {
         "device_name": str(cfg.get("device_name") or ""),
         "auto_paste": bool(cfg.get("auto_paste", True)),
+        "hotwords": str(cfg.get("hotwords") or ""),
         "engine": engine,
         "base_url": str(asr_cfg.get("base_url") or ""),
         "api_key": str(asr_cfg.get("api_key") or ""),
@@ -77,6 +78,7 @@ def form_to_cfg(form: dict, base: dict) -> dict:
         or "FoloPassport-Mic"
     )
     cfg["auto_paste"] = bool(form.get("auto_paste", True))
+    cfg["hotwords"] = (form.get("hotwords") or "").strip()
     asr_cfg = cfg.setdefault("asr", {})
     engine = str(form.get("engine") or "openai").strip().lower()
     if engine not in VALID_ENGINES:
@@ -118,7 +120,7 @@ def save_config_file(cfg: dict, path) -> None:
                 data = raw
         except (OSError, json.JSONDecodeError):
             data = {}
-    for key in ("device_name", "service_uuid", "auto_paste"):
+    for key in ("device_name", "service_uuid", "auto_paste", "hotwords"):
         if key in cfg:
             data[key] = cfg[key]
     asr_data = data.get("asr") if isinstance(data.get("asr"), dict) else {}

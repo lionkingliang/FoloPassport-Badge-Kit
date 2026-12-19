@@ -94,7 +94,6 @@ static bool enqueue_frame(const uint8_t *adpcm)
 
 static void run_capture(void)
 {
-    const uint32_t max_samples = (uint32_t)CONFIG_APP_RECORD_MAX_SECONDS * VP_AUDIO_RATE;
     const uint32_t min_samples =
         (uint32_t)CONFIG_APP_RECORD_MIN_MS * VP_AUDIO_RATE / 1000;
     const uint32_t start_samples =
@@ -126,7 +125,6 @@ static void run_capture(void)
     uint32_t samples = 0;
     bool failed = false;
     bool aborted = false;
-    bool too_long = false;
 
     for (;;) {
         if (s_abort_req || !ble_bridge_connected()) {
@@ -138,10 +136,6 @@ static void run_capture(void)
             break;
         }
         if (s_stop_req) break;
-        if (samples >= max_samples) {
-            too_long = true;
-            break;
-        }
         if (bsp_audio_read(pcm, sizeof(pcm)) != ESP_OK) {
             ESP_LOGW(TAG, "读取麦克风失败");
             failed = true;
@@ -223,7 +217,7 @@ static void run_capture(void)
         return;
     }
 
-    uint8_t reason = too_long ? VP_END_REASON_MAX_LEN : VP_END_REASON_NORMAL;
+    uint8_t reason = VP_END_REASON_NORMAL;
     esp_err_t err = ble_bridge_send_end(samples, reason);
     if (err == ESP_OK) {
         char msg[40];
