@@ -174,6 +174,49 @@ class FlashTest(unittest.TestCase):
         self.assertEqual(flash.default_firmware_path().name,
                          "FoloToy-AI-Passport-full.bin")
 
+    def test_frozen_paths(self) -> None:
+        """打包成 exe 后：配置/日志基准目录与固件搜索以 exe 所在目录为准。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exe = root / "tools" / "pc_bridge" / "dist" / "FoloPassport-Voice.exe"
+            exe.parent.mkdir(parents=True)
+            exe.write_bytes(b"")
+            fw = root / "build" / "FoloToy-AI-Passport-full.bin"
+            fw.parent.mkdir(parents=True)
+            fw.write_bytes(self._merged())
+            old_exe = sys.executable
+            had_frozen = hasattr(sys, "frozen")
+            old_frozen = getattr(sys, "frozen", None)
+            sys.frozen = True
+            sys.executable = str(exe)
+            try:
+                self.assertEqual(flash.default_firmware_path().resolve(), fw.resolve())
+                self.assertEqual(voice_bridge.app_dir().resolve(), exe.parent.resolve())
+                self.assertEqual(voice_bridge.default_config_path().resolve(),
+                                 (exe.parent / "config.json").resolve())
+            finally:
+                sys.executable = old_exe
+                if had_frozen:
+                    sys.frozen = old_frozen
+                else:
+                    del sys.frozen
+
+    def test_flash_inprocess_bad_port(self) -> None:
+        """打包 exe 内直接调用 esptool：打不开的端口返回非 0 并把错误带给日志回调。"""
+        try:
+            import esptool  # noqa: F401
+        except Exception:
+            self.skipTest("esptool 未安装")
+        if any(p["device"].upper() == "COM99" for p in flash.list_serial_ports()):
+            self.skipTest("COM99 存在，跳过错误端口测试")
+        lines: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            fw = Path(tmp) / "full.bin"
+            fw.write_bytes(self._merged())
+            rc = flash._flash_inprocess("COM99", fw, on_log=lines.append)
+        self.assertNotEqual(rc, 0)
+        self.assertTrue(any("COM99" in line for line in lines), lines)
+
     def test_list_serial_ports(self) -> None:
         try:
             ports = flash.list_serial_ports()

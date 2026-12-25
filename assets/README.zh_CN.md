@@ -40,6 +40,14 @@
 - 嵌入音频前评估 Flash 与内部 RAM 成本；长录音应流式或分块。
 - 无再分发许可不提交媒体文件。
 
+## 网页（web）
+
+自包含的离线 HTML 页面及其生成脚本放在 `web/`。
+
+| 文件 | 用途与来源 |
+| --- | --- |
+| [`web/badge_editor.html`](web/badge_editor.html) | 随身工牌热点模式的手机编辑网页（卡片增删改、NFC 写卡内容预览、设备设置）。为本分支编写，不引用任何外部脚本/样式/字体；由 `python3 tools/gen_badge_web.py` 压缩为 `main/badge_web_assets.c`（Flash 约 7.8 KB）。 |
+
 ## 电池参数（battery）
 
 [`battery/wanli-500mah-profile2-xil40x-20261020.txt`](battery/wanli-500mah-profile2-xil40x-20261020.txt)

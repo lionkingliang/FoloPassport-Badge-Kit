@@ -16,6 +16,12 @@ managed_components/
 .venv/
 tools/pc_bridge/config.json
 tools/pc_bridge/gui.log
+tools/pc_bridge/selftest.json
+tools/pc_bridge/dist/
+tools/pc_bridge/pyi-build/
+tools/pc_badge/config.json
+tools/pc_badge/gui.log
+tools/pc_badge/badge_cards.json
 
 __pycache__/
 *.pyc

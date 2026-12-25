@@ -1,8 +1,8 @@
 # Speech Recognition Model Selection and Whisper Toolchain Development Guide
 
-[English](README.VOICE_MODELS.md) | [简体中文](README.VOICE_MODELS_ZH.md) | [Project README](README.md)
+[English](README.VOICE_MODELS.md) | [简体中文](README.VOICE_MODELS_ZH.md) | [Project README](README.md) | [Operations Guide](README.OPERATIONS.md)
 
-This document is a general developer reference: how to choose a Whisper model for your hardware and use case, how to run local speech recognition with `whisper.cpp`, how to integrate it into an application (especially Chinese voice input), how to manage models, and measured performance data. For the actual deployment of tools and models on this machine, see the external note `D:\自开发\WHISPER_LOCAL_AGENT_GUIDE.md`.
+This document is a general developer reference: how to choose a Whisper model for your hardware and use case, how to run local speech recognition with `whisper.cpp`, how to integrate it into an application (especially Chinese voice input), how to manage models, and measured performance data. For the actual deployment of tools and models on this machine, see the external note `D:\AI-passport-build\WHISPER_LOCAL_AGENT_GUIDE.md`.
 
 ## 1. Choosing a model
 

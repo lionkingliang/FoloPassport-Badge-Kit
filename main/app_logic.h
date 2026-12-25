@@ -64,6 +64,7 @@ typedef enum {
     VP_CMD_TEXT,    // TEXT:<识别结果首片>
     VP_CMD_MORE,    // MORE:<后续分片>
     VP_CMD_STATUS,  // STATUS:<状态> 或 STATUS:ERR:<错误>
+    VP_CMD_TRANS,   // TRANS:0/1（电脑端同步翻译开关）
 } vp_cmd_type_t;
 
 typedef struct {
@@ -106,6 +107,8 @@ typedef enum {
     VP_EV_KEY_DOWN_LONG,  // 长按下键：撤销电脑端刚粘贴的文本
     VP_EV_KEY_DOWN_DOUBLE,// 下键双击：结果文字翻下一页
     VP_EV_TEXT_MORE,      // 收到识别文本的后续分片（追加）
+    VP_EV_KEY_UP_DOUBLE,  // 上键双击：切换翻译开/关
+    VP_EV_SET_TRANSLATE,  // 电脑端同步翻译开关（text 为 "1" 或 "0"）
 } vp_event_t;
 
 typedef enum {
@@ -117,6 +120,8 @@ typedef enum {
     VP_ACT_DISCONNECT,    // 长按上键断开当前连接
     VP_ACT_UNDO,          // 长按下键通知电脑撤销刚粘贴的文本
     VP_ACT_NEXT_PAGE,     // 下键双击：结果文字翻下一页（由界面处理）
+    VP_ACT_TRANS_ON,      // 上键双击：切到翻译模式（通知电脑 TRANS:1）
+    VP_ACT_TRANS_OFF,     // 上键双击：切回转写模式（通知电脑 TRANS:0）
 } vp_action_t;
 
 // 设备端保存的上屏文本容量（电脑端分片回传，超出按 UTF-8 边界截断）。
@@ -129,6 +134,7 @@ typedef struct {
     char result[VP_RESULT_MAX];
     char status[64];
     char error[64];
+    bool translate_enabled;  // 翻译模式开关（设备上键双击或电脑端同步）
 } vp_ctl_t;
 
 // 结果文字分页（供设备界面显示长文本）。

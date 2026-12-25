@@ -42,6 +42,14 @@ Store reusable music and sound-effect sources in `music/`.
 - Check Flash and internal-RAM cost before embedding audio; stream or chunk long recordings.
 - Do not commit media without redistribution permission.
 
+## Web pages
+
+Store self-contained offline HTML pages and their generator scripts in `web/`.
+
+| File | Use and source |
+| --- | --- |
+| [`web/badge_editor.html`](web/badge_editor.html) | Mobile editor page for the badge app's hotspot mode (card CRUD, NFC payload preview, device settings). Written for this branch, no external scripts/styles/fonts; gzip-compressed into `main/badge_web_assets.c` by `python3 tools/gen_badge_web.py` (about 7.8 KB in Flash). |
+
 ## Battery profiles
 
 [`battery/wanli-500mah-profile2-xil40x-20261020.txt`](battery/wanli-500mah-profile2-xil40x-20261020.txt)

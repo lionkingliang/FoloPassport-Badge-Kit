@@ -15,6 +15,9 @@ APP_SOURCES = [
     "main/main.c",
     "main/voice_capture.c",
     "main/ble_bridge.c",
+    "main/badge_model.c",
+    "main/badge_store.c",
+    "main/web_hotspot.c",
 ]
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 GLYPH_RE = re.compile(r"/\* U\+([0-9A-Fa-f]{4,6})")

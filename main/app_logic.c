@@ -213,6 +213,7 @@ vp_cmd_type_t vp_parse_cmd(const uint8_t *data, size_t len, vp_cmd_t *out)
     static const char k_text[] = "TEXT:";
     static const char k_more[] = "MORE:";
     static const char k_status[] = "STATUS:";
+    static const char k_trans[] = "TRANS:";
     if (len == sizeof(k_ping) - 1 && memcmp(data, k_ping, len) == 0) {
         tmp.type = VP_CMD_PING;
     } else if (len >= sizeof(k_text) - 1 && memcmp(data, k_text, sizeof(k_text) - 1) == 0) {
@@ -232,6 +233,13 @@ vp_cmd_type_t vp_parse_cmd(const uint8_t *data, size_t len, vp_cmd_t *out)
         tmp.type = VP_CMD_STATUS;
         const uint8_t *p = data + sizeof(k_status) - 1;
         size_t n = len - (sizeof(k_status) - 1);
+        copy_truncated(tmp.text, sizeof(tmp.text), p, n);
+        tmp.len = strlen(tmp.text);
+    } else if (len >= sizeof(k_trans) - 1 &&
+               memcmp(data, k_trans, sizeof(k_trans) - 1) == 0) {
+        tmp.type = VP_CMD_TRANS;
+        const uint8_t *p = data + sizeof(k_trans) - 1;
+        size_t n = len - (sizeof(k_trans) - 1);
         copy_truncated(tmp.text, sizeof(tmp.text), p, n);
         tmp.len = strlen(tmp.text);
     }
@@ -502,6 +510,18 @@ vp_action_t vp_ctl_event(vp_ctl_t *c, vp_event_t ev, const char *text)
         // 长按上键：断开当前连接（ble_bridge 断开后自动重新广播）。
         if (!c->connected) return VP_ACT_NONE;
         return VP_ACT_DISCONNECT;
+
+    case VP_EV_KEY_UP_DOUBLE:
+        // 上键双击：切换翻译开/关（录音/发送中忽略，避免误触）。
+        if (c->state == VP_ST_RECORDING || c->state == VP_ST_SENDING) return VP_ACT_NONE;
+        c->translate_enabled = !c->translate_enabled;
+        c->error[0] = '\0';
+        return c->translate_enabled ? VP_ACT_TRANS_ON : VP_ACT_TRANS_OFF;
+
+    case VP_EV_SET_TRANSLATE:
+        // 电脑端同步翻译开关（text 为 "1" 或 "0"）；不回发确认，避免来回循环。
+        c->translate_enabled = (text && text[0] == '1');
+        return VP_ACT_NONE;
 
     case VP_EV_KEY_DOWN:
         if (c->state == VP_ST_RECORDING || c->state == VP_ST_SENDING) return VP_ACT_NONE;

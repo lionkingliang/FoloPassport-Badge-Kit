@@ -1070,7 +1070,7 @@ class App:
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
         try:
-            log_path = HERE / "gui.log"
+            log_path = voice_bridge.app_dir() / "gui.log"
             if log_path.exists() and log_path.stat().st_size > 512 * 1024:
                 log_path.write_text("", encoding="utf-8")
             with open(log_path, "a", encoding="utf-8") as fh:
@@ -1363,16 +1363,88 @@ def _serve_instance(srv, app: App) -> None:
                 pass
 
 
+def _run_selftest() -> int:
+    """打包自检（--selftest）：验证依赖、数据文件与路径，不启动界面。"""
+    import json
+
+    result: dict = {
+        "frozen": bool(getattr(sys, "frozen", False)),
+        "app_dir": str(voice_bridge.app_dir()),
+        "config_path": str(voice_bridge.default_config_path()),
+        "config_exists": voice_bridge.default_config_path().is_file(),
+        "firmware_path": str(bridge_flash.default_firmware_path()),
+        "firmware_exists": bridge_flash.default_firmware_path().is_file(),
+    }
+    ok = True
+    for name in ("bleak", "opencc", "esptool", "serial", "pystray", "PIL", "tkinter"):
+        try:
+            __import__(name)
+            result[name] = "ok"
+        except Exception as exc:  # noqa: BLE001
+            result[name] = f"FAIL: {exc}"
+            ok = False
+    try:
+        from asr import to_simplified
+
+        converted = to_simplified("這是一個測試")
+        result["opencc_t2s"] = converted
+        if converted != "这是一个测试":
+            ok = False
+    except Exception as exc:  # noqa: BLE001
+        result["opencc_t2s"] = f"FAIL: {exc}"
+        ok = False
+    try:
+        import esptool
+
+        stub = (Path(esptool.__file__).resolve().parent / "targets"
+                / "stub_flasher" / "2" / "esp32c3.json")
+        result["esptool_stub"] = stub.is_file()
+        if not stub.is_file():
+            ok = False
+    except Exception as exc:  # noqa: BLE001
+        result["esptool_stub"] = f"FAIL: {exc}"
+        ok = False
+    try:
+        result["serial_ports"] = len(bridge_flash.list_serial_ports())
+    except Exception as exc:  # noqa: BLE001
+        result["serial_ports"] = f"FAIL: {exc}"
+        ok = False
+    try:
+        fw = bridge_flash.default_firmware_path()
+        existing = {p["device"].upper() for p in bridge_flash.list_serial_ports()}
+        if fw.is_file() and "COM99" not in existing:
+            lines: list[str] = []
+            rc = bridge_flash._flash_inprocess("COM99", fw, on_log=lines.append)  # noqa: SLF001
+            flash_check = {"rc": rc, "has_error": any("COM99" in line for line in lines)}
+            result["flash_inprocess_bad_port"] = flash_check
+            if rc == 0 or not flash_check["has_error"]:
+                ok = False
+        else:
+            result["flash_inprocess_bad_port"] = "skipped"
+    except Exception as exc:  # noqa: BLE001
+        result["flash_inprocess_bad_port"] = f"FAIL: {exc}"
+        ok = False
+    result["ok"] = ok
+    out = voice_bridge.app_dir() / "selftest.json"
+    try:
+        out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    return 0 if ok else 1
+
+
 def main(config_path: str | None = None) -> int:
     if sys.stdout is None:
         sys.stdout = open(os.devnull, "w", encoding="utf-8")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    if "--selftest" in sys.argv:
+        return _run_selftest()
     enable_dpi_awareness()
     server = _acquire_instance()
     if server is None:
         return 0
-    path = Path(config_path) if config_path else HERE / "config.json"
+    path = Path(config_path) if config_path else voice_bridge.default_config_path()
     root = tk.Tk()
     root.title("FoloPassport 语音输入")
     try:

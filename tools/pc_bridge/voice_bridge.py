@@ -71,9 +71,20 @@ def log(msg: str) -> None:
     print(time.strftime("[%H:%M:%S] ") + msg, flush=True)
 
 
+def app_dir() -> Path:
+    """用户数据所在目录：源码运行时为脚本目录，打包成 exe 后为 exe 所在目录。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return HERE
+
+
+def default_config_path() -> Path:
+    return app_dir() / "config.json"
+
+
 def load_config(path: str | None) -> dict:
     cfg = copy.deepcopy(DEFAULT_CONFIG)
-    config_path = Path(path) if path else HERE / "config.json"
+    config_path = Path(path) if path else default_config_path()
     if path and not config_path.exists():
         raise SystemExit(f"配置文件不存在: {config_path}")
     if config_path.exists():

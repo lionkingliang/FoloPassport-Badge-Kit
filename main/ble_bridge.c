@@ -35,13 +35,15 @@ static ble_bridge_cb_t s_cb;
 static void *s_cb_ctx;
 
 static bool s_started;
+static volatile bool s_stopping;
+static volatile bool s_host_running;
 static bool s_synced;
 static uint8_t s_own_addr_type;
 static volatile bool s_connected;
 static volatile uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static volatile uint16_t s_mtu = 23;
 static bool s_sub_ctrl;
-static bool s_sub_audio;
+static volatile bool s_sub_audio;
 static uint16_t s_seq;
 
 static const char *device_name(void)
@@ -101,7 +103,7 @@ static int gap_event(struct ble_gap_event *event, void *arg);
 
 static void advertise(void)
 {
-    if (!s_synced || s_connected) return;
+    if (!s_started || s_stopping || !s_synced || s_connected) return;
 
     struct ble_hs_adv_fields fields;
     memset(&fields, 0, sizeof(fields));
@@ -159,11 +161,16 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         {
             struct ble_gap_upd_params up;
             memset(&up, 0, sizeof(up));
-            up.itvl_min = 12;               // 15 ms
-            up.itvl_max = 24;               // 30 ms
+            up.itvl_min = 6;                // 7.5 ms：缩短连接间隔以提升音频吞吐
+            up.itvl_max = 12;               // 15 ms
             up.latency = 0;
             up.supervision_timeout = 400;   // 4 s
-            (void)ble_gap_update_params(s_conn_handle, &up);
+            up.min_ce_len = 0;
+            up.max_ce_len = 24;             // 最长 15 ms（0.625ms 单位），单次连接事件可多发几包
+            int rc = ble_gap_update_params(s_conn_handle, &up);
+            if (rc != 0) {
+                ESP_LOGW(TAG, "请求连接参数更新失败 rc=%d", rc);
+            }
         }
         emit_event(BLE_BRIDGE_EV_CONNECTED, NULL, 0);
         return 0;
@@ -176,7 +183,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         s_mtu = 23;
         ESP_LOGI(TAG, "BLE 已断开 reason=0x%x", event->disconnect.reason);
         emit_event(BLE_BRIDGE_EV_DISCONNECTED, NULL, 0);
-        advertise();
+        if (!s_stopping) advertise();
         return 0;
 
     case BLE_GAP_EVENT_SUBSCRIBE:
@@ -192,8 +199,23 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         ESP_LOGI(TAG, "ATT MTU=%u", (unsigned)s_mtu);
         return 0;
 
+    case BLE_GAP_EVENT_CONN_UPDATE:
+        if (event->conn_update.status == 0) {
+            struct ble_gap_conn_desc desc;
+            if (ble_gap_conn_find(event->conn_update.conn_handle, &desc) == 0) {
+                ESP_LOGI(TAG, "连接参数已更新: itvl=%u(x1.25ms) latency=%u timeout=%u",
+                         (unsigned)desc.conn_itvl, (unsigned)desc.conn_latency,
+                         (unsigned)desc.supervision_timeout);
+            } else {
+                ESP_LOGI(TAG, "连接参数已更新");
+            }
+        } else {
+            ESP_LOGW(TAG, "连接参数更新被拒绝 status=%d", event->conn_update.status);
+        }
+        return 0;
+
     case BLE_GAP_EVENT_ADV_COMPLETE:
-        if (!s_connected) advertise();
+        if (!s_connected && !s_stopping) advertise();
         return 0;
 
     default:
@@ -228,6 +250,7 @@ static void host_task(void *param)
 {
     (void)param;
     nimble_port_run();
+    s_host_running = false;
     nimble_port_freertos_deinit();
 }
 
@@ -240,6 +263,13 @@ void ble_bridge_set_cb(ble_bridge_cb_t cb, void *ctx)
 esp_err_t ble_bridge_start(void)
 {
     if (s_started) return ESP_OK;
+    s_stopping = false;
+    s_synced = false;
+    s_connected = false;
+    s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+    s_mtu = 23;
+    s_sub_ctrl = false;
+    s_sub_audio = false;
     esp_err_t err = nimble_port_init();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "nimble_port_init 失败: %s", esp_err_to_name(err));
@@ -265,13 +295,56 @@ esp_err_t ble_bridge_start(void)
         return ESP_FAIL;
     }
     s_started = true;
+    s_host_running = true;
     nimble_port_freertos_init(host_task);
     return ESP_OK;
+}
+
+esp_err_t ble_bridge_stop(void)
+{
+    if (!s_started) return ESP_OK;
+    ESP_LOGI(TAG, "正在停止 BLE 服务...");
+    s_stopping = true;
+    if (s_connected) {
+        (void)ble_gap_terminate(s_conn_handle, 0x13 /* BLE_ERR_REM_USER_CONN_TERM */);
+        vTaskDelay(pdMS_TO_TICKS(60));
+    }
+    (void)ble_gap_adv_stop();
+    const int rc = nimble_port_stop();
+    if (rc != 0) {
+        ESP_LOGW(TAG, "nimble_port_stop 失败 rc=%d", rc);
+        s_stopping = false;
+        return ESP_FAIL;
+    }
+    for (int i = 0; i < 50 && s_host_running; i++) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    const esp_err_t err = nimble_port_deinit();
+    s_started = false;
+    s_synced = false;
+    s_stopping = false;
+    s_connected = false;
+    s_sub_ctrl = false;
+    s_sub_audio = false;
+    s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+    s_mtu = 23;
+    ESP_LOGI(TAG, "BLE 服务已停止: %s", esp_err_to_name(err));
+    return err;
+}
+
+bool ble_bridge_started(void)
+{
+    return s_started;
 }
 
 bool ble_bridge_connected(void)
 {
     return s_connected;
+}
+
+bool ble_bridge_audio_subscribed(void)
+{
+    return s_connected && s_sub_audio;
 }
 
 uint16_t ble_bridge_mtu(void)
@@ -316,7 +389,8 @@ esp_err_t ble_bridge_send_audio(const uint8_t *adpcm, size_t len)
     if (!s_connected) return ESP_ERR_INVALID_STATE;
     const size_t max = vp_frame_payload_max(ble_bridge_mtu());
     if (max == 0) return ESP_ERR_INVALID_SIZE;
-    uint8_t frame[260];
+    // 单帧最大 = 3 字节帧头 + (ATT MTU 512 - 3 - 3) = 509 字节。
+    uint8_t frame[VP_FRAME_HEADER + 520];
     if (VP_FRAME_HEADER + max > sizeof(frame)) return ESP_ERR_INVALID_SIZE;
     size_t off = 0;
     while (off < len) {
@@ -340,10 +414,16 @@ esp_err_t ble_bridge_send_end(uint32_t total_samples, uint8_t reason)
     return notify_chr(s_audio_val_handle, frame, sizeof(frame));
 }
 
+esp_err_t ble_bridge_send_ctrl_raw(const uint8_t *data, size_t len)
+{
+    if (!data || len == 0) return ESP_ERR_INVALID_ARG;
+    return notify_chr(s_ctrl_val_handle, data, len);
+}
+
 esp_err_t ble_bridge_send_ctrl(const char *text)
 {
     if (!text) return ESP_ERR_INVALID_ARG;
-    return notify_chr(s_ctrl_val_handle, (const uint8_t *)text, strlen(text));
+    return ble_bridge_send_ctrl_raw((const uint8_t *)text, strlen(text));
 }
 
 esp_err_t ble_bridge_disconnect(void)

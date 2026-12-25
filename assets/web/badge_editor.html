@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F7F5">
+<meta name="format-detection" content="telephone=no">
+<title>随身工牌 · 编辑</title>
+<style>
+  :root {
+    --bg: #f2f6f4;
+    --panel: #ffffff;
+    --paper: #0f4c42;
+    --ink: #142722;
+    --muted: #7b8d88;
+    --line: #e3ece8;
+    --teal: #146b5a;
+    --teal-deep: #0c3b33;
+    --gold: #b58b3e;
+    --blue: #2f6fed;
+    --orange: #c96a1b;
+    --purple: #6a4bc4;
+    --red: #c25448;
+    --ok: #1e9c7e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; padding-bottom: 30px; }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(244, 247, 245, .92);
+    backdrop-filter: blur(10px);
+    padding: 12px 16px 10px; border-bottom: 1px solid rgba(15, 76, 66, .08);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: .2px; color: var(--teal-deep); }
+  .brand i { width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(150deg, #176b5b, #0b2f29); color: #f3e3bd; font: 800 15px/34px "Segoe UI", Arial, sans-serif; text-align: center; font-style: normal; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .brand small { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--muted); }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 12px 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: 0 10px 22px -18px rgba(12,42,38,.35); }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--teal-deep); letter-spacing: .2px; }
+  .tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: #435953;
+    border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .tab .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .tab.on { background: var(--paper); color: #fff; border-color: var(--paper); }
+  .tab .badge { font-size: 10px; background: #e2f1ec; color: var(--teal); border-radius: 999px; padding: 1px 6px; font-weight: 700; }
+  .tab.on .badge { background: #f3e3bd; color: #6d4e1e; }
+  label { display: block; margin: 10px 0 0; font-size: 12px; font-weight: 600; color: #5b6f69; }
+  input, select, textarea {
+    width: 100%; margin-top: 5px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: #fbfdfc; color: var(--ink); font-size: 15px; font-family: inherit;
+    outline: none; -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,107,90,.12); background: #fff; }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+  select { background-image: linear-gradient(45deg, transparent 50%, #8a9a95 50%), linear-gradient(135deg, #8a9a95 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
+  select option { background: #fff; color: var(--ink); }
+  .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  button { border: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-family: inherit; cursor: pointer; font-weight: 700; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; }
+  .primary { background: linear-gradient(150deg, #176b5b, #0e3f37); color: #fff; flex: 1 1 120px; box-shadow: 0 10px 18px -12px rgba(12,42,38,.7); }
+  .blue { background: #fff; color: var(--teal); border: 1px solid #cbdcd6; flex: 1 1 110px; }
+  .ghost { background: transparent; border: 1px solid #d3e0db; color: #4e635e; }
+  .danger { background: transparent; border: 1px solid #e3c4c0; color: var(--red); }
+  .danger:not(:disabled):hover { background: #fbf0ee; }
+  .tip { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .meta { margin: 8px 0 6px; font-size: 13px; color: #3f554f; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { font-size: 12px; border-radius: 999px; padding: 2px 9px; background: #e4f3ee; color: #146b5a; font-weight: 600; }
+  .pill.warn { background: #fbe7e4; color: #a53b30; }
+  .kv { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .kv-item { display: flex; align-items: center; gap: 8px; background: #f7fbf9; border: 1px solid #e1ece8; border-radius: 12px; padding: 8px 10px; }
+  .kv-item .k { flex: 0 0 66px; color: var(--muted); font-size: 12px; }
+  .kv-item .v { flex: 1; min-width: 0; font-size: 13px; word-break: break-all; }
+  .kv-item button { padding: 5px 9px; font-size: 12px; border-radius: 8px; background: #e4f3ee; color: var(--teal); }
+  .out { margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; min-height: 110px; background: #f7fbf9; }
+  .range-row { display: flex; align-items: center; gap: 12px; margin-top: 5px; }
+  input[type="range"] { flex: 1; padding: 0; margin: 0; accent-color: var(--teal); height: 28px; }
+  .range-val { flex: 0 0 46px; text-align: right; font-size: 14px; color: var(--teal-deep); font-weight: 700; }
+  .field-group { display: none; }
+  .field-group.on { display: block; }
+  .hidden { display: none !important; }
+  footer { max-width: 560px; margin: 14px auto 0; padding: 0 18px; font-size: 12px; color: #8a9c97; line-height: 1.6; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px);
+    background: #0f4c42; color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .22s ease;
+    box-shadow: 0 8px 24px rgba(9,35,30,.35); max-width: 86vw; text-align: center; z-index: 20;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { background: #ffe2dd; color: #7a241d; }
+  .loading { text-align: center; padding: 28px 0; color: var(--muted); }
+  .img-prev { display: block; width: 176px; height: 176px; margin: 10px auto 0; border-radius: 14px; background: #f1f6f4; border: 1px solid #dbe8e3; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .av-prev { display: block; width: 132px; height: 176px; margin: 10px 0 0; border-radius: 14px; background: #f1f6f4; border: 1px solid #dbe8e3; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .photo-row { display: flex; gap: 14px; align-items: flex-start; margin-top: 4px; }
+  .photo-side { min-width: 0; flex: 1; }
+  .photo-side .tip { margin-top: 8px; }
+  .photo-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .photo-btns button { padding: 8px 11px; font-size: 12px; border-radius: 10px; }
+  .contact-fields { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .cf-row { display: flex; align-items: center; gap: 6px; background: #f7fbf9; border: 1px solid #e1ece8; border-radius: 13px; padding: 7px 7px 7px 6px; }
+  .cf-drag { width: 14px; flex: none; text-align: center; color: #a7bab4; font: 700 12px/1 "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
+  .cf-key { flex: 0 0 88px; margin: 0; padding: 9px 8px; font-size: 13px; font-weight: 700; color: var(--teal); background: #eef6f3; }
+  .cf-val { flex: 1; min-width: 0; margin: 0; padding: 9px 9px; font-size: 13px; font-weight: 500; }
+  .cf-btn { flex: none; width: 28px; height: 30px; border-radius: 8px; padding: 0; font-size: 13px; line-height: 1; background: #eef4f2; color: #55706a; }
+  .cf-btn.del { color: #a65c52; background: #fbf0ee; }
+  .add-field { width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #b8cfc7; background: #fbfdfc; color: var(--teal); font-weight: 700; font-size: 13px; }
+  input[type="checkbox"] {
+    -webkit-appearance: checkbox; appearance: auto;
+    width: 18px; height: 18px; min-width: 18px;
+    margin: 0 6px 0 0; padding: 0; border: none; border-radius: 0; background: transparent;
+    accent-color: var(--teal);
+  }
+  input[type="checkbox"]:focus { box-shadow: none; background: transparent; }
+  .chk-row { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; }
+  .chk { display: flex; align-items: center; min-height: 40px; padding: 2px 0; margin: 0; font-size: 13px; color: var(--ink); font-weight: 600; cursor: pointer; }
+  .inline-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i>F</i>随身工牌 <small>手机网页编辑 · 保存到设备</small></div>
+</header>
+<main>
+  <div id="loading" class="card loading">正在读取设备里的卡片…</div>
+
+  <section id="cardSec" class="card hidden">
+    <div class="sec-head">
+      <h2>卡片</h2>
+      <button id="btnAdd" class="ghost" type="button">＋ 新建</button>
+    </div>
+    <div id="tabs" class="tabs"></div>
+    <form id="cardForm" autocomplete="off" onsubmit="return false;">
+      <label>卡片类型
+        <select id="fType">
+          <option value="0">个人名片</option>
+          <option value="6">联系方式（自定义字段）</option>
+          <option value="5">图片</option>
+          <option value="1">网址</option>
+          <option value="2">电话</option>
+          <option value="3">Wi-Fi</option>
+          <option value="4">文本</option>
+        </select>
+      </label>
+      <label id="titleField">卡片标题<input id="fTitle" maxlength="12" placeholder="例如：个人名片 / 家中 WiFi"></label>
+
+      <!-- 个人名片 -->
+      <div class="field-group" data-types="0">
+        <p class="tip">左侧大头照、右侧姓名 / 部门 / 岗位；设备端不显示卡片外框与提示文字。</p>
+        <div class="photo-row">
+          <canvas id="avPrev" class="av-prev" width="96" height="128"></canvas>
+          <div class="photo-side">
+            <label style="margin-top:0">大头照（3:4 竖版长方形）
+              <input id="fAvatar" type="file" accept="image/*">
+            </label>
+            <div id="avCropCtrl" class="hidden">
+              <div class="range-row">
+                <span class="tip">缩放</span>
+                <input id="avZoom" type="range" min="100" max="300" step="1" value="100">
+                <span id="avZoomVal" class="range-val">100%</span>
+              </div>
+              <div class="row" style="margin-top:6px">
+                <button id="btnAvApply" class="primary" type="button" style="flex:1 1 100%">确认裁剪并上传</button>
+                <button id="btnAvReset" class="ghost" type="button">重置</button>
+              </div>
+            </div>
+            <p id="avTip" class="tip">建议 600×800 以上；在预览框内拖动调整位置，滑块缩放，再点「确认裁剪并上传」。</p>
+          </div>
+        </div>
+        <label>姓名<input id="fName" maxlength="12" placeholder="张三"></label>
+        <label>部门<input id="fOrg" maxlength="20" placeholder="例如：产品设计部"></label>
+        <label>岗位<input id="fRole" maxlength="10" placeholder="例如：高级产品设计师"></label>
+        <p class="tip">个人名片只保留姓名、部门、岗位；联系方式请到「联系方式」卡片编辑。</p>
+      </div>
+
+      <!-- 联系方式（自定义字段） -->
+      <div class="field-group" data-types="6">
+        <p class="tip">联系方式已从个人名片独立出来。字段名与内容都可以自定义，如 微信、抖音、地址、生日…</p>
+        <div id="fieldsBox" class="contact-fields"></div>
+        <button id="btnAddField" class="add-field" type="button">＋ 添加字段</button>
+        <p class="inline-hint">点字段名可直接改名；上下箭头调整展示顺序；建议保留 3–4 项便于阅读（最多 6 项）。</p>
+      </div>
+
+      <div class="field-group" data-types="1">
+        <label>网址<input id="fUrlOnly" maxlength="96" inputmode="url" placeholder="https://example.com"></label>
+      </div>
+      <div class="field-group" data-types="2">
+        <label>电话号码<input id="fTelOnly" maxlength="30" inputmode="tel" placeholder="13800000000"></label>
+      </div>
+      <div class="field-group" data-types="3">
+        <label>网络名称（SSID）<input id="fSsid" maxlength="32" placeholder="MyHomeWiFi"></label>
+        <label>密码<input id="fPass" maxlength="64" placeholder="Wi-Fi 密码"></label>
+        <label>加密方式
+          <select id="fWenc">
+            <option value="0">WPA / WPA2</option>
+            <option value="1">WEP</option>
+            <option value="2">无密码</option>
+          </select>
+        </label>
+      </div>
+      <div class="field-group" data-types="4">
+        <label>文本内容<textarea id="fText" maxlength="52" placeholder="要显示的文字"></textarea></label>
+      </div>
+      <div class="field-group" data-types="5">
+        <label>选择图片（可拖动、缩放裁剪为 176×176 彩色图）
+          <input id="fImage" type="file" accept="image/*">
+        </label>
+        <canvas id="imgPrev" class="img-prev" width="176" height="176"></canvas>
+        <div id="imgCropCtrl" class="hidden">
+          <div class="range-row">
+            <span class="tip">缩放</span>
+            <input id="imgZoom" type="range" min="100" max="300" step="1" value="100">
+            <span id="imgZoomVal" class="range-val">100%</span>
+          </div>
+          <p class="tip">在预览框内按住拖动调整位置；方框内即设备显示的 176×176 画面。</p>
+          <div class="row">
+            <button id="btnImgApply" class="primary" type="button">确认裁剪并上传</button>
+            <button id="btnImgReset" class="ghost" type="button">重置</button>
+          </div>
+        </div>
+        <p id="imgTip" class="tip">选择图片后可拖动/缩放裁剪，再点「确认裁剪并上传」；上传完成后点「保存到设备」。</p>
+      </div>
+
+      <div class="row">
+        <button id="btnSave" class="primary" type="button">保存到设备</button>
+        <button id="btnShow" class="blue" type="button">在设备显示</button>
+        <button id="btnDel" class="danger" type="button">删除</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="nfcSec" class="card hidden">
+    <div class="sec-head"><h2>NFC 写卡内容</h2></div>
+    <p class="tip">用手机 NFC 写卡工具把下面内容写入设备背面的标签，之后任何手机轻碰设备背面即可读取。</p>
+    <div class="meta"><span id="nfcSize" class="pill">0 / 137 字节</span><span id="nfcType" class="pill">文本记录</span></div>
+    <textarea id="nfcOut" class="out" readonly></textarea>
+    <div class="row"><button id="btnCopyNfc" class="primary" type="button">复制写卡内容</button></div>
+    <p id="nfcHint" class="tip"></p>
+    <div id="nfcFields" class="kv"></div>
+  </section>
+
+  <section id="setSec" class="card hidden">
+    <div class="sec-head"><h2>设备设置</h2></div>
+    <label>熄屏时间
+      <select id="sTimeout">
+        <option value="15">15 秒</option>
+        <option value="30">30 秒</option>
+        <option value="60">1 分钟</option>
+        <option value="120">2 分钟</option>
+        <option value="300">5 分钟</option>
+        <option value="0">永不熄屏</option>
+      </select>
+    </label>
+    <label>屏幕亮度</label>
+    <div class="range-row">
+      <input id="sBright" type="range" min="10" max="100" step="10" value="80">
+      <span id="sBrightVal" class="range-val">80%</span>
+    </div>
+    <div class="chk-row">
+      <label class="chk"><input id="sShowDate" type="checkbox" checked> 显示日期</label>
+      <label class="chk"><input id="sShowLunar" type="checkbox" checked> 显示农历</label>
+    </div>
+    <label>时间显示
+      <select id="sTimeMode">
+        <option value="0">关闭</option>
+        <option value="1">24 小时</option>
+        <option value="2">12 小时</option>
+      </select>
+    </label>
+    <p class="tip">日期时间显示在工牌左上角：日期为「年.月.日」，时间为「时:分:秒」（12 小时制显示 02:35:08 PM），农历显示「农历××年×月」。打开本页或保存设置时会自动把手机时间同步到设备。</p>
+    <div class="row"><button id="btnSaveSettings" class="primary" type="button">保存设置</button></div>
+  </section>
+
+  <footer>热点仅用于本地连接：如上传或保存失败，请确认手机仍连接 FoloBadge，并关闭移动数据或“自动切换到移动数据/WLAN 助理”。长按设备 OK 键退出热点后恢复工牌显示；卡片保存在设备内，断网也能切换查看。</footer>
+</main>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TYPE_NAMES = ['名片', '网址', '电话', 'WiFi', '文本', '图片', '联系方式'];
+  var TYPE_DEFAULT_TITLE = { 0: '个人名片', 6: '联系方式', 3: '家中 WiFi', 4: '备注', 5: '图片' };
+  var TYPE_COLORS = ['#146b5a', '#2f6fed', '#c96a1b', '#6a4bc4', '#5b6b7f', '#8b5cf6', '#b58b3e'];
+  var NFC_TYPE_NAMES = ['vCard 记录', 'URL 记录', '电话 URI 记录', 'Wi-Fi 记录', '文本记录', '图片', 'vCard 记录'];
+  var NFC_HINTS = [
+    '在 NFC 写卡工具选择「vCard / 联系人」或「文本」记录，粘贴整段内容。',
+    '在 NFC 写卡工具选择「URL / 网址」记录，粘贴网址。',
+    '在 NFC 写卡工具选择「电话 / URI」记录，粘贴 tel: 开头的内容。',
+    '在 NFC 写卡工具选择「Wi-Fi」记录，按下面字段填入网络名称、密码与加密方式。',
+    '在 NFC 写卡工具选择「文本」记录，粘贴内容。',
+    '图片卡片不能写入 NFC 标签，轻碰设备即可查看图片。',
+    '在 NFC 写卡工具选择「vCard / 联系人」或「文本」记录，粘贴整段内容。'
+  ];
+  var NTAG_CAPACITY = 137;
+  var IMG_SIZE = 176;
+  var IMG_BYTES = IMG_SIZE * IMG_SIZE * 2;
+  var AV_W = 96;
+  var AV_H = 128;
+  var AV_BYTES = AV_W * AV_H * 2;
+  var MAX_FIELDS = 6;
+
+  var state = { selected: 0, timeout: 30, brightness: 80, cards: [] };
+  var editingIndex = 0;
+  var isNew = false;
+  var curSlot = -1;
+  var avSlot = -1;
+  var uploading = false;
+  var crop = { img: null, zoom: 1, cx: 0.5, cy: 0.5, drag: null };
+  var avCrop = { img: null, zoom: 1, cx: 0.5, cy: 0.5, drag: null };
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isErr ? ' err' : '');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.className = ''; }, 2200);
+  }
+
+  function utf8Len(s) {
+    if (window.TextEncoder) return new TextEncoder().encode(s).length;
+    return unescape(encodeURIComponent(s)).length;
+  }
+
+  function clip(s, maxBytes) {
+    var out = '';
+    var used = 0;
+    for (var i = 0; i < s.length; i++) {
+      var code = s.codePointAt(i);
+      var ch = String.fromCodePoint(code);
+      if (code > 0xffff) i++;
+      var n = utf8Len(ch);
+      if (used + n > maxBytes) break;
+      out += ch;
+      used += n;
+    }
+    return out;
+  }
+
+  function explainFetchError(e) {
+    var m = (e && e.message) ? String(e.message) : '';
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) {
+      return new Error('网络请求失败：请确认手机仍连接 FoloBadge 热点，并关闭移动数据或自动切换移动数据后重试');
+    }
+    return e;
+  }
+
+  function safeFetch(url, opts) {
+    return fetch(url, opts).catch(function (e) { throw explainFetchError(e); });
+  }
+
+  function fetchJson(url, opts) {
+    return safeFetch(url, opts || {}).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function postForm(url, params) {
+    var body = new URLSearchParams();
+    Object.keys(params).forEach(function (k) { body.append(k, params[k] == null ? '' : params[k]); });
+    return fetchJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString()
+    });
+  }
+
+  function loadState() {
+    return fetchJson('/api/state').then(function (data) {
+      state = data;
+      if (!Array.isArray(state.cards)) state.cards = [];
+      if (state.cards.length === 0) state.cards = [emptyCard()];
+      if (editingIndex >= state.cards.length) editingIndex = 0;
+      if (editingIndex < 0) editingIndex = 0;
+      $('loading').classList.add('hidden');
+      ['cardSec', 'nfcSec', 'setSec'].forEach(function (id) { $(id).classList.remove('hidden'); });
+      renderTabs();
+      loadCardIntoForm(editingIndex);
+      loadSettingsIntoForm();
+      syncDeviceTime();
+    }).catch(function () {
+      $('loading').textContent = '读取失败：请确认手机已连接设备热点，然后刷新页面。';
+    });
+  }
+
+  function emptyCard() {
+    return { type: 0, title: '', name: '', org: '', role: '', tel: '', email: '', url: '', ssid: '', pass: '', wenc: 0, text: '', fields: [] };
+  }
+
+  function typeName(t, card) {
+    if (card && card.title) return card.title;
+    return TYPE_DEFAULT_TITLE[t] || TYPE_NAMES[t] || '卡片';
+  }
+
+  function renderTabs() {
+    var wrap = $('tabs');
+    wrap.innerHTML = '';
+    state.cards.forEach(function (c, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tab' + (!isNew && i === editingIndex ? ' on' : '');
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = TYPE_COLORS[c.type] || '#8fa3b8';
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(typeName(c.type, c)));
+      if (i === state.selected) {
+        var b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = '显示中';
+        btn.appendChild(b);
+      }
+      btn.addEventListener('click', function () {
+        isNew = false;
+        editingIndex = i;
+        renderTabs();
+        loadCardIntoForm(i);
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function currentFormCard() {
+    var t = parseInt($('fType').value, 10) || 0;
+    var fields = [];
+    if (t === 6) {
+      document.querySelectorAll('#fieldsBox .cf-row').forEach(function (row) {
+        var label = row.querySelector('.cf-key').value;
+        var value = row.querySelector('.cf-val').value;
+        if (!label.trim() && !value.trim()) return;
+        fields.push({ label: label, value: value });
+      });
+    }
+    var card = {
+      type: t,
+      title: t === 0 || t === 6 ? '' : $('fTitle').value.trim(),
+      name: t === 0 ? $('fName').value : '',
+      org: t === 0 ? $('fOrg').value : '',
+      role: t === 0 ? $('fRole').value : '',
+      tel: t === 2 ? $('fTelOnly').value : '',
+      email: '',
+      url: t === 1 ? $('fUrlOnly').value : (t === 5 ? (curSlot >= 0 ? String(curSlot) : '') : (t === 0 ? (avSlot >= 0 ? String(avSlot) : '') : '')),
+      ssid: t === 3 ? $('fSsid').value : '',
+      pass: t === 3 ? $('fPass').value : '',
+      wenc: t === 3 ? (parseInt($('fWenc').value, 10) || 0) : 0,
+      text: t === 4 ? $('fText').value : '',
+      fields: fields
+    };
+    return card;
+  }
+
+  function renderContactFields(fields) {
+    var box = $('fieldsBox');
+    box.innerHTML = '';
+    var list = (fields && fields.length) ? fields.slice(0, MAX_FIELDS) : [{ label: '电话', value: '' }, { label: '邮箱', value: '' }];
+    list.forEach(function (f) { addFieldRow(f.label || '', f.value || '', false); });
+    updateFieldButtons();
+    updateNfcPreview();
+  }
+
+  function addFieldRow(label, value, focus) {
+    var box = $('fieldsBox');
+    if (box.querySelectorAll('.cf-row').length >= MAX_FIELDS) { toast('最多添加 ' + MAX_FIELDS + ' 个字段', true); return false; }
+    var row = document.createElement('div');
+    row.className = 'cf-row';
+    row.innerHTML = '<span class="cf-drag">⋮⋮</span>' +
+      '<input class="cf-key" maxlength="8" placeholder="字段名" value="">' +
+      '<input class="cf-val" maxlength="24" placeholder="内容" value="">' +
+      '<button type="button" class="cf-btn up" title="上移">↑</button>' +
+      '<button type="button" class="cf-btn down" title="下移">↓</button>' +
+      '<button type="button" class="cf-btn del" title="删除">×</button>';
+    row.querySelector('.cf-key').value = label;
+    row.querySelector('.cf-val').value = value;
+    var keyEl = row.querySelector('.cf-key');
+    var valEl = row.querySelector('.cf-val');
+    keyEl.addEventListener('input', updateNfcPreview);
+    valEl.addEventListener('input', updateNfcPreview);
+    row.querySelector('.up').addEventListener('click', function () {
+      var prev = row.previousElementSibling;
+      if (prev) { box.insertBefore(row, prev); updateFieldButtons(); updateNfcPreview(); }
+    });
+    row.querySelector('.down').addEventListener('click', function () {
+      var next = row.nextElementSibling;
+      if (next) { box.insertBefore(next, row); updateFieldButtons(); updateNfcPreview(); }
+    });
+    row.querySelector('.del').addEventListener('click', function () {
+      row.remove();
+      if (!box.querySelector('.cf-row')) addFieldRow('', '', false);
+      updateFieldButtons();
+      updateNfcPreview();
+    });
+    box.appendChild(row);
+    if (focus) keyEl.focus();
+    updateFieldButtons();
+    return true;
+  }
+
+  function updateFieldButtons() {
+    var rows = document.querySelectorAll('#fieldsBox .cf-row');
+    rows.forEach(function (row, i) {
+      row.querySelector('.up').disabled = (i === 0);
+      row.querySelector('.down').disabled = (i === rows.length - 1);
+    });
+    $('btnAddField').disabled = rows.length >= MAX_FIELDS;
+  }
+
+  function loadCardIntoForm(i) {
+    var c = state.cards[i] || emptyCard();
+    $('fType').value = String(c.type == null ? 0 : c.type);
+    $('fTitle').value = c.title || '';
+    $('fName').value = c.name || '';
+    $('fOrg').value = c.org || '';
+    $('fRole').value = c.role || '';
+    $('fTelOnly').value = c.tel || '';
+    $('fUrlOnly').value = (c.type === 1) ? (c.url || '') : '';
+    $('fSsid').value = c.ssid || '';
+    $('fPass').value = c.pass || '';
+    $('fWenc').value = String(c.wenc == null ? 0 : c.wenc);
+    $('fText').value = c.text || '';
+    curSlot = (c.type === 5 && /^[0-9]+$/.test(String(c.url || ''))) ? parseInt(c.url, 10) : -1;
+    avSlot = (c.type === 0 && /^[0-9]+$/.test(String(c.url || ''))) ? parseInt(c.url, 10) : -1;
+    $('fImage').value = '';
+    $('fAvatar').value = '';
+    if (c.type === 6) renderContactFields(Array.isArray(c.fields) ? c.fields : []);
+    else $('fieldsBox').innerHTML = '';
+    updateTypeUI();
+    updateNfcPreview();
+    if (c.type === 5) loadImagePreview(); else clearImagePreview();
+    if (c.type === 0) loadAvatarPreview(); else clearAvatarPreview();
+  }
+
+  function clearFormForNew() {
+    isNew = true;
+    editingIndex = -1;
+    curSlot = -1;
+    avSlot = -1;
+    $('fType').value = '0';
+    ['fTitle', 'fName', 'fOrg', 'fRole', 'fTelOnly', 'fUrlOnly', 'fSsid', 'fPass', 'fText'].forEach(function (id) {
+      $(id).value = '';
+    });
+    $('fWenc').value = '0';
+    $('fImage').value = '';
+    $('fAvatar').value = '';
+    $('fieldsBox').innerHTML = '';
+    $('btnDel').disabled = true;
+    $('btnShow').disabled = true;
+    renderTabs();
+    updateTypeUI();
+    updateNfcPreview();
+    clearImagePreview();
+    clearAvatarPreview();
+  }
+
+  function updateTypeUI() {
+    var t = parseInt($('fType').value, 10) || 0;
+    document.querySelectorAll('.field-group').forEach(function (g) {
+      var types = (g.getAttribute('data-types') || '').split(',');
+      g.classList.toggle('on', types.indexOf(String(t)) >= 0);
+    });
+    $('titleField').classList.toggle('hidden', t === 0 || t === 6);
+  }
+
+  function wifiEscape(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if ('\\;,:"'.indexOf(ch) >= 0) out += '\\';
+      out += ch;
+    }
+    return out;
+  }
+
+  function vcardEscape(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === '\r') continue;
+      if (ch === '\n') out += '\\n';
+      else if (ch === '\\' || ch === ';' || ch === ',') out += '\\' + ch;
+      else out += ch;
+    }
+    return out;
+  }
+
+  function contactKind(label) {
+    var low = String(label || '').toLowerCase();
+    if (/电话|手机|座机/.test(label) || /tel|phone/.test(low)) return 'tel';
+    if (/邮箱|邮件/.test(label) || /email|mail/.test(low)) return 'email';
+    if (/网址|官网|网站|主页/.test(label) || /url|web|site/.test(low)) return 'url';
+    return 'note';
+  }
+
+  function buildNfc(card) {
+    var payload = '';
+    if (card.type === 0) {
+      if (!card.name && !card.org && !card.role) return null;
+      var lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+      if (card.name) lines.push('FN:' + vcardEscape(card.name));
+      if (card.org) lines.push('ORG:' + vcardEscape(card.org));
+      if (card.role) lines.push('TITLE:' + vcardEscape(card.role));
+      lines.push('END:VCARD');
+      payload = lines.join('\r\n');
+    } else if (card.type === 6) {
+      var items = (card.fields || []).filter(function (f) { return f && f.label && f.value; });
+      if (!items.length) return null;
+      var clines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + vcardEscape(card.title || '联系方式')];
+      var notes = [];
+      items.forEach(function (f) {
+        var kind = contactKind(f.label);
+        if (kind === 'tel') clines.push('TEL:' + vcardEscape(f.value));
+        else if (kind === 'email') clines.push('EMAIL:' + vcardEscape(f.value));
+        else if (kind === 'url') clines.push('URL:' + vcardEscape(f.value));
+        else notes.push(vcardEscape(f.label) + ': ' + vcardEscape(f.value));
+      });
+      if (notes.length) clines.push('NOTE:' + notes.join('\\n'));
+      clines.push('END:VCARD');
+      payload = clines.join('\r\n');
+    } else if (card.type === 5) {
+      return null;
+    } else if (card.type === 1) {
+      if (!card.url) return null;
+      payload = (/^https?:\/\//i.test(card.url) ? '' : 'https://') + card.url;
+    } else if (card.type === 2) {
+      if (!card.tel) return null;
+      payload = (card.tel.indexOf('tel:') === 0 ? '' : 'tel:') + card.tel.replace(/[ \-]/g, '');
+    } else if (card.type === 3) {
+      if (!card.ssid) return null;
+      if (card.wenc === 2) {
+        payload = 'WIFI:T:nopass;S:' + wifiEscape(card.ssid) + ';;';
+      } else {
+        payload = 'WIFI:T:' + (card.wenc === 1 ? 'WEP' : 'WPA') + ';S:' + wifiEscape(card.ssid) +
+          ';P:' + wifiEscape(card.pass) + ';;';
+      }
+    } else {
+      if (!card.text) return null;
+      payload = card.text;
+    }
+    var bytes = utf8Len(payload);
+    var longHdr = bytes > 255 ? 3 : 0;
+    var size;
+    if (card.type === 0 || card.type === 6) size = 3 + longHdr + 10 + bytes;
+    else if (card.type === 1 || card.type === 2) size = 3 + longHdr + 2 + bytes;
+    else if (card.type === 3) size = 3 + longHdr + 23 + 35 + utf8Len(card.ssid) + (card.wenc === 2 ? 0 : utf8Len(card.pass));
+    else size = 3 + longHdr + 4 + bytes;
+    return { payload: payload, size: size };
+  }
+
+  function updateNfcPreview() {
+    var card = currentFormCard();
+    var res = buildNfc(card);
+    $('nfcType').textContent = NFC_TYPE_NAMES[card.type] || NFC_TYPE_NAMES[4];
+    $('nfcHint').textContent = NFC_HINTS[card.type] || NFC_HINTS[4];
+    var out = $('nfcOut');
+    var sizeEl = $('nfcSize');
+    if (!res) {
+      out.value = '';
+      sizeEl.textContent = card.type === 5 ? '不支持 NFC' : '内容为空';
+      sizeEl.className = 'pill';
+    } else {
+      out.value = res.payload;
+      sizeEl.textContent = '预计 ' + res.size + ' / ' + NTAG_CAPACITY + ' 字节';
+      if (res.size > NTAG_CAPACITY) {
+        sizeEl.className = 'pill warn';
+        sizeEl.textContent += '（超出容量，请精简）';
+      } else {
+        sizeEl.className = 'pill';
+      }
+    }
+    renderNfcFields(card);
+  }
+
+  function copyText(text, okMsg) {
+    if (!text) { toast('没有可复制的内容', true); return; }
+    var done = function () { toast(okMsg || '已复制'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请长按选择', true); }
+    document.body.removeChild(ta);
+  }
+
+  function renderNfcFields(card) {
+    var items = [];
+    if (card.type === 0) {
+      items.push(['姓名', card.name], ['部门', card.org], ['岗位', card.role]);
+    } else if (card.type === 6) {
+      (card.fields || []).forEach(function (f) { if (f) items.push([f.label, f.value]); });
+    } else if (card.type === 5) {
+      items.push(['图片', card.url ? ('槽位 ' + card.url) : '未设置']);
+    } else if (card.type === 1) {
+      items.push(['网址', card.url]);
+    } else if (card.type === 2) {
+      items.push(['电话', card.tel]);
+    } else if (card.type === 3) {
+      items.push(['网络名称', card.ssid], ['密码', card.pass],
+        ['加密方式', card.wenc === 2 ? '无密码' : (card.wenc === 1 ? 'WEP' : 'WPA/WPA2')]);
+    } else {
+      items.push(['文本', card.text]);
+    }
+    var wrap = $('nfcFields');
+    wrap.innerHTML = '';
+    items.forEach(function (it) {
+      if (!it[1]) return;
+      var row = document.createElement('div');
+      row.className = 'kv-item';
+      var k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = it[0];
+      var v = document.createElement('span');
+      v.className = 'v';
+      v.textContent = it[1];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '复制';
+      b.addEventListener('click', function () { copyText(it[1], '已复制' + it[0]); });
+      row.appendChild(k); row.appendChild(v); row.appendChild(b);
+      wrap.appendChild(row);
+    });
+  }
+
+  /* ---------- 通用裁剪与图片上传 ---------- */
+  function clearCanvasMessage(canvas, w, h, msg, scale) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f1f6f4';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#8a9c97';
+    ctx.font = (scale || 13) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(msg, w / 2, h / 2);
+  }
+
+  function drawCropGeneric(st, canvas, W, H) {
+    var img = st.img;
+    if (!img) return;
+    var ctx = canvas.getContext('2d');
+    var sw = img.naturalWidth || img.width || W;
+    var sh = img.naturalHeight || img.height || H;
+    var base = Math.max(W / sw, H / sh);
+    var scale = base * st.zoom;
+    var cw = W / scale;
+    var ch = H / scale;
+    var left = st.cx * Math.max(0, sw - cw);
+    var top = st.cy * Math.max(0, sh - ch);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, left, top, cw, ch, 0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+  }
+
+  function cropPosGeneric(ev, canvas, W, H) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: (ev.clientX - rect.left) * W / rect.width,
+      y: (ev.clientY - rect.top) * H / rect.height
+    };
+  }
+
+  function onCropMoveGeneric(st, ev, canvas, W, H, update) {
+    if (!st.drag || !st.img) return;
+    ev.preventDefault();
+    var p = cropPosGeneric(ev, canvas, W, H);
+    var sw = st.img.naturalWidth || st.img.width;
+    var sh = st.img.naturalHeight || st.img.height;
+    var base = Math.max(W / sw, H / sh);
+    var scale = base * st.zoom;
+    var rangeX = Math.max(0.001, sw - W / scale);
+    var rangeY = Math.max(0.001, sh - H / scale);
+    var dx = (p.x - st.drag.x) / scale;
+    var dy = (p.y - st.drag.y) / scale;
+    st.cx = Math.min(1, Math.max(0, st.drag.cx - dx / rangeX));
+    st.cy = Math.min(1, Math.max(0, st.drag.cy - dy / rangeY));
+    drawCropGeneric(st, canvas, W, H);
+    if (update) update();
+  }
+
+  function bindCropCanvas(canvas, st, W, H, ctrlId) {
+    canvas.addEventListener('pointerdown', function (ev) {
+      if (!st.img || $(ctrlId).classList.contains('hidden') || uploading) return;
+      ev.preventDefault();
+      if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId);
+      var p = cropPosGeneric(ev, canvas, W, H);
+      st.drag = { x: p.x, y: p.y, cx: st.cx, cy: st.cy };
+    });
+    canvas.addEventListener('pointermove', function (ev) {
+      onCropMoveGeneric(st, ev, canvas, W, H);
+    });
+    canvas.addEventListener('pointerup', function () { st.drag = null; });
+    canvas.addEventListener('pointercancel', function () { st.drag = null; });
+  }
+
+  /* 设备工牌主界面的屏幕渐变与媒体圆角（与 main/app_ui.c 保持一致）。
+     上传时把圆角外像素烘成屏幕背景渐变色，设备端不再需要 LVGL 圆角裁剪图层。 */
+  var DEV_SCREEN_H = 320;
+  var DEV_BG_TOP = [0x10, 0x18, 0x26];
+  var DEV_BG_BOT = [0x06, 0x18, 0x15];
+  var IMG_X = 32, IMG_Y = 96, IMG_RADIUS = 22;
+  var AV_X = 16, AV_Y = 118, AV_RADIUS = 16;
+
+  function devBgAtY(y) {
+    var t = Math.max(0, Math.min(1, y / (DEV_SCREEN_H - 1)));
+    return [
+      Math.round(DEV_BG_TOP[0] + (DEV_BG_BOT[0] - DEV_BG_TOP[0]) * t),
+      Math.round(DEV_BG_TOP[1] + (DEV_BG_BOT[1] - DEV_BG_TOP[1]) * t),
+      Math.round(DEV_BG_TOP[2] + (DEV_BG_BOT[2] - DEV_BG_TOP[2]) * t)
+    ];
+  }
+
+  function bakeRoundedCorners(data, W, H, radius, absX, absY) {
+    var r = Math.max(0, Math.min(radius, Math.floor(W / 2), Math.floor(H / 2)));
+    if (!r) return data;
+    var r2 = r * r;
+    var corners = [
+      [0, 0, r, r],
+      [W - r, 0, W - r, r],
+      [0, H - r, r, H - r],
+      [W - r, H - r, W - r, H - r]
+    ];
+    for (var c = 0; c < corners.length; c++) {
+      var x0 = corners[c][0], y0 = corners[c][1];
+      var cx = corners[c][2], cy = corners[c][3];
+      for (var y = y0; y < y0 + r; y++) {
+        var bg = devBgAtY(absY + y);
+        for (var x = x0; x < x0 + r; x++) {
+          var dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+          if (dx * dx + dy * dy > r2) {
+            var p = (y * W + x) * 4;
+            data[p] = bg[0];
+            data[p + 1] = bg[1];
+            data[p + 2] = bg[2];
+            data[p + 3] = 255;
+          }
+        }
+      }
+    }
+    return data;
+  }
+
+  function imageDataToRgb565(data, W, H) {
+    var out = new Uint8Array(W * H * 2);
+    for (var i = 0, p = 0; i < W * H; i++, p += 2) {
+      var r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+      var v = ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+      out[p] = v & 0xff;
+      out[p + 1] = (v >> 8) & 0xff;
+    }
+    return out;
+  }
+
+  function rgb565ToImageDataGeneric(buf, W, H) {
+    var out = new Uint8ClampedArray(W * H * 4);
+    for (var i = 0, p = 0; i < W * H; i++, p += 2) {
+      var v = buf[p] | (buf[p + 1] << 8);
+      var r = (v >> 11) & 0x1f, g = (v >> 5) & 0x3f, b = v & 0x1f;
+      out[i * 4] = (r << 3) | (r >> 2);
+      out[i * 4 + 1] = (g << 2) | (g >> 4);
+      out[i * 4 + 2] = (b << 3) | (b >> 2);
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+
+  function drawRgb565Generic(canvas, buf, W, H) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var imgData = ctx.createImageData(W, H);
+    imgData.data.set(rgb565ToImageDataGeneric(buf, W, H));
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function uploadImageBytes(bytes, slot, kind) {
+    var begin = { slot: slot >= 0 ? String(slot) : '' };
+    if (kind === 'avatar') begin.kind = 'avatar';
+    return postForm('/api/image/begin', begin).then(function (res) {
+      if (!res.ok) throw new Error(res.error || '无法开始上传');
+      var useSlot = res.slot;
+      var offset = 0;
+      function next() {
+        if (offset >= bytes.length) {
+          return postForm('/api/image/end', { slot: String(useSlot) }).then(function (endRes) {
+            if (!endRes.ok) throw new Error(endRes.error || '保存图片失败');
+            return useSlot;
+          });
+        }
+        var chunk = bytes.slice(offset, Math.min(offset + 2048, bytes.length));
+        var chunkUrl = '/api/image/chunk?slot=' + useSlot + '&offset=' + offset;
+        function sendChunk(tries) {
+          return safeFetch(chunkUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: chunk
+          }).catch(function (e) {
+            if (tries < 1) {
+              return new Promise(function (resolve) { setTimeout(resolve, 400); })
+                .then(function () { return sendChunk(tries + 1); });
+            }
+            throw e;
+          });
+        }
+        return sendChunk(0).then(function (r) {
+          if (!r.ok) throw new Error('上传失败 HTTP ' + r.status);
+          offset += chunk.length;
+          return next();
+        });
+      }
+      return next();
+    });
+  }
+
+  /* ---------- 图片卡片 ---------- */
+  function clearImagePreview() {
+    crop.img = null;
+    crop.drag = null;
+    $('imgCropCtrl').classList.add('hidden');
+    clearCanvasMessage($('imgPrev'), IMG_SIZE, IMG_SIZE, '未设置图片');
+    $('imgTip').textContent = '选择图片后可拖动/缩放裁剪，再点「确认裁剪并上传」；上传完成后点「保存到设备」。';
+  }
+
+  function loadImagePreview() {
+    if ($('fType').value !== '5') return;
+    var slot = curSlot;
+    if (slot < 0) { clearImagePreview(); return; }
+    $('imgTip').textContent = '正在读取设备里的图片…';
+    safeFetch('/api/image?slot=' + slot).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      if ($('fType').value !== '5' || curSlot !== slot) return;
+      if (buf.byteLength !== IMG_BYTES) throw new Error('图片数据长度不正确');
+      crop.img = null;
+      crop.drag = null;
+      $('imgCropCtrl').classList.add('hidden');
+      drawRgb565Generic($('imgPrev'), new Uint8Array(buf), IMG_SIZE, IMG_SIZE);
+      $('imgTip').textContent = '已读取设备里的图片（槽位 ' + slot + '）。重新选择图片可再次裁剪。';
+    }).catch(function () {
+      clearImagePreview();
+      $('imgTip').textContent = '槽位里还没有图片，请选择图片上传。';
+    });
+  }
+
+  function resetImageCrop() {
+    if (!crop.img) return;
+    crop.zoom = 1; crop.cx = 0.5; crop.cy = 0.5;
+    $('imgZoom').value = '100';
+    $('imgZoomVal').textContent = '100%';
+    drawCropGeneric(crop, $('imgPrev'), IMG_SIZE, IMG_SIZE);
+  }
+
+  $('fImage').addEventListener('change', function () {
+    var file = $('fImage').files && $('fImage').files[0];
+    if (!file) return;
+    if (uploading) { toast('图片正在上传，请稍候', true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        crop.img = img; crop.zoom = 1; crop.cx = 0.5; crop.cy = 0.5;
+        $('imgZoom').value = '100'; $('imgZoomVal').textContent = '100%';
+        $('imgCropCtrl').classList.remove('hidden');
+        drawCropGeneric(crop, $('imgPrev'), IMG_SIZE, IMG_SIZE);
+        $('imgTip').textContent = '拖动预览框调整位置，滑块缩放；满意后点「确认裁剪并上传」。';
+      };
+      img.onerror = function () { toast('无法解析所选图片', true); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast('读取图片失败', true); };
+    reader.readAsDataURL(file);
+  });
+
+  bindCropCanvas($('imgPrev'), crop, IMG_SIZE, IMG_SIZE, 'imgCropCtrl');
+  $('imgZoom').addEventListener('input', function () {
+    if (!crop.img) return;
+    var pct = Math.min(300, Math.max(100, parseInt($('imgZoom').value, 10) || 100));
+    crop.zoom = pct / 100;
+    $('imgZoomVal').textContent = pct + '%';
+    drawCropGeneric(crop, $('imgPrev'), IMG_SIZE, IMG_SIZE);
+  });
+  $('btnImgReset').addEventListener('click', resetImageCrop);
+  $('btnImgApply').addEventListener('click', function () {
+    if (!crop.img) { toast('请先选择图片', true); return; }
+    if (uploading) { toast('图片正在上传，请稍候', true); return; }
+    var data = $('imgPrev').getContext('2d').getImageData(0, 0, IMG_SIZE, IMG_SIZE).data;
+    bakeRoundedCorners(data, IMG_SIZE, IMG_SIZE, IMG_RADIUS, IMG_X, IMG_Y);
+    var bytes = imageDataToRgb565(data, IMG_SIZE, IMG_SIZE);
+    uploading = true;
+    $('imgTip').textContent = '正在上传图片…';
+    uploadImageBytes(bytes, curSlot, 'image').then(function (slot) {
+      curSlot = slot;
+      uploading = false;
+      crop.img = null; crop.drag = null;
+      $('imgCropCtrl').classList.add('hidden');
+      $('imgTip').textContent = '图片已上传到设备（槽位 ' + slot + '），请点「保存到设备」。';
+      toast('图片已上传到设备');
+    }).catch(function (e) {
+      uploading = false;
+      $('imgTip').textContent = '上传失败：' + (e.message || '请检查设备热点连接');
+      toast(e.message || '图片上传失败', true);
+    });
+  });
+
+  /* ---------- 个人名片大头照（3:4 长方形） ---------- */
+  function clearAvatarPreview() {
+    avCrop.img = null;
+    avCrop.drag = null;
+    $('avCropCtrl').classList.add('hidden');
+    clearCanvasMessage($('avPrev'), AV_W, AV_H, '未设置头像', 10);
+    $('avTip').textContent = '建议 600×800 以上；在预览框内拖动调整位置，滑块缩放，再点「确认裁剪并上传」。';
+  }
+
+  function loadAvatarPreview() {
+    if ($('fType').value !== '0') return;
+    var slot = avSlot;
+    if (slot < 0) { clearAvatarPreview(); return; }
+    $('avTip').textContent = '正在读取设备里的大头照…';
+    safeFetch('/api/image?slot=' + slot).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      if ($('fType').value !== '0' || avSlot !== slot) return;
+      if (buf.byteLength !== AV_BYTES) throw new Error('头像数据长度不正确');
+      avCrop.img = null; avCrop.drag = null;
+      $('avCropCtrl').classList.add('hidden');
+      drawRgb565Generic($('avPrev'), new Uint8Array(buf), AV_W, AV_H);
+      $('avTip').textContent = '已读取设备里的大头照（槽位 ' + slot + '）。重新选择照片可再次裁剪。';
+    }).catch(function () {
+      clearAvatarPreview();
+      $('avTip').textContent = '槽位里还没有大头照，请选择照片上传。';
+    });
+  }
+
+  function resetAvatarCrop() {
+    if (!avCrop.img) return;
+    avCrop.zoom = 1; avCrop.cx = 0.5; avCrop.cy = 0.5;
+    $('avZoom').value = '100';
+    $('avZoomVal').textContent = '100%';
+    drawCropGeneric(avCrop, $('avPrev'), AV_W, AV_H);
+  }
+
+  $('fAvatar').addEventListener('change', function () {
+    var file = $('fAvatar').files && $('fAvatar').files[0];
+    if (!file) return;
+    if (uploading) { toast('图片正在上传，请稍候', true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        avCrop.img = img; avCrop.zoom = 1; avCrop.cx = 0.5; avCrop.cy = 0.5;
+        $('avZoom').value = '100'; $('avZoomVal').textContent = '100%';
+        $('avCropCtrl').classList.remove('hidden');
+        drawCropGeneric(avCrop, $('avPrev'), AV_W, AV_H);
+        $('avTip').textContent = '拖动预览框调整位置，滑块缩放；满意后点「确认裁剪并上传」。';
+      };
+      img.onerror = function () { toast('无法解析所选图片', true); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast('读取图片失败', true); };
+    reader.readAsDataURL(file);
+  });
+
+  bindCropCanvas($('avPrev'), avCrop, AV_W, AV_H, 'avCropCtrl');
+  $('avZoom').addEventListener('input', function () {
+    if (!avCrop.img) return;
+    var pct = Math.min(300, Math.max(100, parseInt($('avZoom').value, 10) || 100));
+    avCrop.zoom = pct / 100;
+    $('avZoomVal').textContent = pct + '%';
+    drawCropGeneric(avCrop, $('avPrev'), AV_W, AV_H);
+  });
+  $('btnAvReset').addEventListener('click', resetAvatarCrop);
+  $('btnAvApply').addEventListener('click', function () {
+    if (!avCrop.img) { toast('请先选择照片', true); return; }
+    if (uploading) { toast('图片正在上传，请稍候', true); return; }
+    var data = $('avPrev').getContext('2d').getImageData(0, 0, AV_W, AV_H).data;
+    bakeRoundedCorners(data, AV_W, AV_H, AV_RADIUS, AV_X, AV_Y);
+    var bytes = imageDataToRgb565(data, AV_W, AV_H);
+    uploading = true;
+    $('avTip').textContent = '正在上传大头照…';
+    uploadImageBytes(bytes, avSlot, 'avatar').then(function (slot) {
+      avSlot = slot;
+      uploading = false;
+      avCrop.img = null; avCrop.drag = null;
+      $('avCropCtrl').classList.add('hidden');
+      $('avTip').textContent = '大头照已上传到设备（槽位 ' + slot + '），请点「保存到设备」。';
+      toast('大头照已上传到设备');
+    }).catch(function (e) {
+      uploading = false;
+      $('avTip').textContent = '上传失败：' + (e.message || '请检查设备热点连接');
+      toast(e.message || '大头照上传失败', true);
+    });
+  });
+
+  function syncDeviceTime() {
+    return postForm('/api/time', { epoch: String(Math.floor(Date.now() / 1000)) })
+      .catch(function () {});
+  }
+
+  function loadSettingsIntoForm() {
+    var to = String(state.timeout);
+    var sel = $('sTimeout');
+    var found = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === to) { sel.value = to; found = true; break; }
+    }
+    if (!found) sel.value = '30';
+    var br = Math.min(100, Math.max(10, Math.round((state.brightness || 80) / 10) * 10));
+    $('sBright').value = String(br);
+    $('sBrightVal').textContent = br + '%';
+    $('sShowDate').checked = !(state.show_date === 0 || state.show_date === false || state.show_date === '0');
+    $('sShowLunar').checked = !(state.show_lunar === 0 || state.show_lunar === false || state.show_lunar === '0');
+    var tm = parseInt(state.time_mode, 10);
+    if (!(tm >= 0 && tm <= 2)) tm = 1;
+    $('sTimeMode').value = String(tm);
+  }
+
+  $('btnAdd').addEventListener('click', clearFormForNew);
+  $('btnAddField').addEventListener('click', function () { addFieldRow('', '', true); updateNfcPreview(); });
+  $('fType').addEventListener('change', function () {
+    var t = parseInt($('fType').value, 10) || 0;
+    updateTypeUI();
+    if (t === 6 && !document.querySelector('#fieldsBox .cf-row')) renderContactFields([]);
+    updateNfcPreview();
+    if (t === 5) loadImagePreview(); else clearImagePreview();
+    if (t === 0) loadAvatarPreview(); else clearAvatarPreview();
+  });
+  ['fTitle', 'fName', 'fOrg', 'fRole', 'fTelOnly', 'fUrlOnly', 'fSsid', 'fPass', 'fWenc', 'fText'].forEach(function (id) {
+    $(id).addEventListener('input', updateNfcPreview);
+    $(id).addEventListener('change', updateNfcPreview);
+  });
+
+  $('btnSave').addEventListener('click', function () {
+    var card = currentFormCard();
+    if (!card.title) card.title = TYPE_DEFAULT_TITLE[card.type] || TYPE_NAMES[card.type] || '卡片';
+    var params = {
+      index: isNew ? -1 : editingIndex,
+      type: card.type,
+      title: card.title,
+      name: card.name,
+      org: card.org,
+      role: card.role,
+      tel: card.tel,
+      email: '',
+      url: card.url,
+      ssid: card.ssid,
+      pass: card.pass,
+      wenc: card.wenc,
+      text: card.text,
+      fcount: card.fields.length
+    };
+    card.fields.forEach(function (f, i) {
+      params['flabel_' + i] = clip(f.label, 24);
+      params['fvalue_' + i] = clip(f.value, 64);
+    });
+    postForm('/api/card', params).then(function (res) {
+      if (!res.ok) throw new Error(res.error || '保存失败');
+      isNew = false;
+      editingIndex = res.index;
+      return loadState().then(function () { toast('已保存到设备'); });
+    }).catch(function (e) { toast(e.message || '保存失败', true); });
+  });
+
+  $('btnShow').addEventListener('click', function () {
+    if (isNew) { toast('请先保存这张卡片', true); return; }
+    postForm('/api/select', { index: editingIndex }).then(function (res) {
+      if (!res.ok) throw new Error(res.error || '切换失败');
+      return loadState().then(function () { toast('设备已切换到这张卡片'); });
+    }).catch(function (e) { toast(e.message || '切换失败', true); });
+  });
+
+  $('btnDel').addEventListener('click', function () {
+    if (isNew) return;
+    if (!window.confirm('确定删除这张卡片吗？')) return;
+    postForm('/api/delete', { index: editingIndex }).then(function (res) {
+      if (!res.ok) throw new Error(res.error || '删除失败');
+      editingIndex = 0;
+      return loadState().then(function () { toast('已删除'); });
+    }).catch(function (e) { toast(e.message || '删除失败', true); });
+  });
+
+  $('btnCopyNfc').addEventListener('click', function () {
+    copyText($('nfcOut').value, '已复制写卡内容');
+  });
+
+  $('sBright').addEventListener('input', function () {
+    $('sBrightVal').textContent = $('sBright').value + '%';
+  });
+
+  $('btnSaveSettings').addEventListener('click', function () {
+    var showDate = $('sShowDate').checked ? '1' : '0';
+    var showLunar = $('sShowLunar').checked ? '1' : '0';
+    var timeMode = $('sTimeMode').value;
+    postForm('/api/settings', {
+      timeout: $('sTimeout').value,
+      brightness: $('sBright').value,
+      show_date: showDate,
+      time_mode: timeMode,
+      show_lunar: showLunar
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.error || '保存失败');
+      state.timeout = parseInt($('sTimeout').value, 10);
+      state.brightness = parseInt($('sBright').value, 10);
+      state.show_date = showDate === '1';
+      state.time_mode = parseInt(timeMode, 10);
+      state.show_lunar = showLunar === '1';
+      return syncDeviceTime().then(function () { toast('设置已保存并已校时'); });
+    }).catch(function (e) { toast(e.message || '保存失败', true); });
+  });
+
+  clearImagePreview();
+  clearAvatarPreview();
+  loadState();
+})();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import os
 import subprocess
 import sys
@@ -29,7 +30,14 @@ _BRIDGE_VID_PIDS = {
 
 
 def default_firmware_path() -> Path:
-    """仓库默认的合并固件路径：<repo>/build/FoloToy-AI-Passport-full.bin。"""
+    """默认合并固件路径：源码运行时为 <repo>/build/...；打包成 exe 后从 exe 目录向上查找。"""
+    if getattr(sys, "frozen", False):
+        base = Path(sys.executable).resolve().parent
+        for parent in [base, *list(base.parents)[:5]]:
+            candidate = parent / "build" / "FoloToy-AI-Passport-full.bin"
+            if candidate.is_file():
+                return candidate
+        return base / "build" / "FoloToy-AI-Passport-full.bin"
     root = Path(__file__).resolve().parents[2]
     return root / "build" / "FoloToy-AI-Passport-full.bin"
 
@@ -122,6 +130,78 @@ def build_flash_command(port: str, firmware, python_exe: str | None = None) -> l
     ]
 
 
+class _LogWriter(io.TextIOBase):
+    """把 esptool 的 stdout/stderr 按行转发给 on_log（打包后的 exe 内使用）。"""
+
+    def __init__(self, on_log=None) -> None:
+        self._on_log = on_log
+        self._buf = ""
+        self._last = ""
+
+    def write(self, text: str) -> int:
+        if not text:
+            return 0
+        self._buf += str(text).replace("\r", "\n")
+        while "\n" in self._buf:
+            line, self._buf = self._buf.split("\n", 1)
+            self._emit(line)
+        return len(text)
+
+    def _emit(self, line: str) -> None:
+        line = line.rstrip()
+        if not line or line == self._last:
+            return
+        self._last = line
+        if self._on_log:
+            self._on_log(line)
+
+    def flush(self) -> None:
+        if self._buf:
+            self._emit(self._buf)
+            self._buf = ""
+
+    def isatty(self) -> bool:
+        return False
+
+    @property
+    def encoding(self) -> str:
+        return "utf-8"
+
+
+def _flash_inprocess(port: str, firmware, on_log=None) -> int:
+    """在打包后的 exe 内直接调用 esptool.main（没有独立 python 解释器可启动）。
+
+    正常成功返回 0，参数错误/端口打开失败/写入失败返回非 0，并把 esptool 输出
+    逐行转发给 on_log。
+    """
+    import contextlib
+
+    try:
+        import esptool
+    except Exception as exc:  # noqa: BLE001
+        if on_log:
+            on_log(f"无法加载 esptool: {exc}")
+        return 1
+    args = build_flash_command(port, firmware)[3:]
+    writer = _LogWriter(on_log)
+    rc = 0
+    try:
+        with contextlib.redirect_stdout(writer), contextlib.redirect_stderr(writer):
+            esptool.main(args)
+    except SystemExit as exc:
+        code = exc.code
+        rc = code if isinstance(code, int) else (0 if code is None else 1)
+    except BaseException as exc:  # noqa: BLE001 - esptool 失败时抛出 FatalError 等
+        message = str(exc).strip()
+        if message:
+            for line in message.splitlines():
+                writer._emit(line)  # noqa: SLF001
+        rc = 1
+    finally:
+        writer.flush()
+    return rc
+
+
 def flash_firmware(
     port: str,
     firmware,
@@ -130,6 +210,8 @@ def flash_firmware(
     python_exe: str | None = None,
 ) -> int:
     """运行 esptool 刷写合并固件；逐行回调 on_log，返回进程退出码。"""
+    if getattr(sys, "frozen", False) and python_exe is None:
+        return _flash_inprocess(port, firmware, on_log=on_log)
     cmd = build_flash_command(port, firmware, python_exe)
     kwargs: dict = {}
     if sys.platform == "win32":

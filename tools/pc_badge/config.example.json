@@ -1,0 +1,42 @@
+{
+  "_说明": "复制为 config.json 后修改。api_key 建议留空并改用环境变量 VOICE_BRIDGE_API_KEY / OPENAI_API_KEY。",
+  "_本地识别示例": "asr.engine=command。whisper.cpp 命令示例：CPU: D:/whisper/bin/Release/whisper-cli.exe -m D:/whisper/models/ggml-small-q5_1.bin -l zh -nt -np -t 12 -bs 1 -bo 1 -nf -f {wav}；CUDA GPU（本机已验证）: D:/whisper/cuda/Release/whisper-cli.exe -m D:/whisper/models/ggml-large-v3-turbo-q5_0.bin -l zh -nt -np -f {wav}。均建议加中文提示词 --prompt \"以下是普通话语音，请用简体中文转写。\"（勿用英文提示词，常驻服务在英文提示词下会把中文识别成英文）。DLL 需与 exe 同目录，路径必须是纯英文。",
+  "_模型与加速组件说明": "设置页「模型与加速组件」可按需下载预置模型（Small Q5_1 / Large v3 Turbo Q5_0）与 CUDA 加速组件，支持断点续传与 SHA-256 校验，并自动复用本机已有 ggml-*.bin；识别引擎安装器默认安装到 %LOCALAPPDATA%\\FoloPassport\\ASR，并写入用户环境变量 WHISPER_DIR 与注册表 HKCU\\Software\\FoloPassport\\ASR。下载源见 tools/pc_badge/asr_assets.py 或安装目录 manifest.json。",
+  "_云端识别示例": "asr.engine=openai, asr.base_url=\"https://api.openai.com/v1\", asr.model=\"whisper-1\", asr.api_key 或环境变量 OPENAI_API_KEY",
+  "_本地服务示例": "whisper.cpp server / faster-whisper / vllm 等提供 /v1/audio/transcriptions 的服务，base_url 填对应地址（默认 http://127.0.0.1:8000/v1），api_key 可留空",
+  "_润色说明": "polish.enabled=true 时，识别后调用 DeepSeek/OpenAI 兼容 /chat/completions 润色；api_key 留空则读 DEEPSEEK_API_KEY / VOICE_BRIDGE_POLISH_API_KEY；润色失败保留原始识别结果。",
+  "_热词说明": "hotwords 为逗号分隔的专业词/热词；识别后的润色会把读音相近的错词纠正为这些正确写法。",
+  "_常驻识别服务说明": "asr.server：engine=command 时启用常驻 whisper-server（需与 whisper-cli.exe 同目录的 whisper-server.exe）。首次识别时懒启动、模型只加载一次，按 WAV 时长动态传 audio_ctx；空闲 idle_timeout_s（默认 60）秒后自动退出；启动或请求失败自动回退 asr.command 命令行模式（命令行会自动追加动态 -ac）。model/language/threads/prompt 可从 asr.command 解析，也可在 asr.server 同名覆盖。",
+  "_翻译说明": "translate：启用翻译后仅输出译文（中文语音→英文，英文语音→简体中文）。engine=ai 复用 polish 接口配置（需 API Key），engine=whisper 为 Whisper 离线翻译（仅支持译成英文；turbo 模型会自动切换到所在目录里的 small/large-v3 等非 turbo 模型）。设备端在语音界面双击上键可临时切换翻译开关。",
+  "device_name": "FoloPassport-Mic",
+  "_设备绑定说明": "device_address 为已绑定设备的蓝牙地址（如 AA:BB:CC:DD:EE:FF，Windows 下由客户端自动记住）。留空表示未绑定；多台同名 FoloPassport 设备时，客户端会在连接时弹窗让你选择并记住所选设备，工牌与语音监听共用该绑定。",
+  "device_address": "",
+  "service_uuid": "5a1b0001-7c3e-4f2a-9b6d-1a2b3c4d5e6f",
+  "auto_paste": true,
+  "hotwords": "",
+  "asr": {
+    "engine": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "api_key": "",
+    "model": "whisper-1",
+    "language": "zh",
+    "timeout_s": 60,
+    "command": [],
+    "server": {
+      "enabled": true,
+      "idle_timeout_s": 60
+    }
+  },
+  "polish": {
+    "enabled": false,
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "timeout_s": 20,
+    "prompt": ""
+  },
+  "translate": {
+    "enabled": false,
+    "engine": "ai"
+  }
+}

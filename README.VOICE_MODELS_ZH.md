@@ -1,8 +1,8 @@
 # 语音识别模型选型与 Whisper 工具链开发指南
 
-[English](README.VOICE_MODELS.md) | [简体中文](README.VOICE_MODELS_ZH.md) | [项目说明 README](README.md)
+[English](README.VOICE_MODELS.md) | [简体中文](README.VOICE_MODELS_ZH.md) | [项目说明 README](README.md) | [运维手册](README.OPERATIONS_ZH.md)
 
-本文档是面向开发者的通用参考：说明如何按硬件和场景选择 Whisper 模型、如何用 `whisper.cpp` 完成本地语音识别、如何集成到应用（尤其是中文语音输入）、模型管理方式以及实测性能参考。本机当前的工具与模型部署位置见项目外说明 `D:\自开发\WHISPER_LOCAL_AGENT_GUIDE.md`。
+本文档是面向开发者的通用参考：说明如何按硬件和场景选择 Whisper 模型、如何用 `whisper.cpp` 完成本地语音识别、如何集成到应用（尤其是中文语音输入）、模型管理方式以及实测性能参考。本机当前的工具与模型部署位置见项目外说明 `D:\AI-passport-build\WHISPER_LOCAL_AGENT_GUIDE.md`。
 
 ## 1. 模型选型：什么情况用什么模型
 

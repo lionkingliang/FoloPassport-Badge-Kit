@@ -150,6 +150,12 @@ static void test_parse_cmd(void)
     CHECK(vp_parse_cmd((const uint8_t *)"MORE:后续", strlen("MORE:后续"), &cmd) == VP_CMD_MORE);
     CHECK(strcmp(cmd.text, "后续") == 0);
     CHECK(cmd.len == strlen("后续"));
+
+    // 电脑端同步翻译开关：TRANS:1 / TRANS:0。
+    CHECK(vp_parse_cmd((const uint8_t *)"TRANS:1", strlen("TRANS:1"), &cmd) == VP_CMD_TRANS);
+    CHECK(strcmp(cmd.text, "1") == 0);
+    CHECK(vp_parse_cmd((const uint8_t *)"TRANS:0\r\n", strlen("TRANS:0\r\n"), &cmd) == VP_CMD_TRANS);
+    CHECK(strcmp(cmd.text, "0") == 0);
 }
 
 static void test_text_pages(void)
@@ -300,6 +306,26 @@ static void test_state_machine(void)
     CHECK(c.result[0] == '\0' && c.error[0] == '\0' && c.status[0] == '\0');
     // 无结果时双击下键不翻页。
     CHECK(vp_ctl_event(&c, VP_EV_KEY_DOWN_DOUBLE, NULL) == VP_ACT_NONE);
+
+    // 上键双击切换翻译开/关；录音/发送/识别中忽略；电脑端可同步覆盖。
+    CHECK(!c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_KEY_UP_DOUBLE, NULL) == VP_ACT_TRANS_ON);
+    CHECK(c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_KEY_UP_DOUBLE, NULL) == VP_ACT_TRANS_OFF);
+    CHECK(!c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_SET_TRANSLATE, "1") == VP_ACT_NONE);
+    CHECK(c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_OK_PRESS, NULL) == VP_ACT_START_RECORD);
+    CHECK(vp_ctl_event(&c, VP_EV_KEY_UP_DOUBLE, NULL) == VP_ACT_NONE);
+    CHECK(c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_OK_RELEASE, NULL) == VP_ACT_STOP_RECORD);
+    CHECK(vp_ctl_event(&c, VP_EV_REC_SENT, NULL) == VP_ACT_NONE);
+    CHECK(vp_ctl_event(&c, VP_EV_KEY_UP_DOUBLE, NULL) == VP_ACT_NONE);
+    CHECK(vp_ctl_event(&c, VP_EV_TEXT, "临时") == VP_ACT_NONE);
+    CHECK(vp_ctl_event(&c, VP_EV_SET_TRANSLATE, "0") == VP_ACT_NONE);
+    CHECK(!c.translate_enabled);
+    CHECK(vp_ctl_event(&c, VP_EV_KEY_DOWN, NULL) == VP_ACT_NONE);
+    CHECK(c.result[0] == '\0');
 
     // 分片回传：TEXT 首片 + MORE 追加；有结果时双击下键翻页。
     CHECK(vp_ctl_event(&c, VP_EV_OK_PRESS, NULL) == VP_ACT_START_RECORD);

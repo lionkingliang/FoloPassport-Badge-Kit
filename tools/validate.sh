@@ -35,8 +35,14 @@ run_static_checks() {
         tests/test_app_logic.c main/app_logic.c \
         -o "${test_dir}/test_app_logic"
     "${test_dir}/test_app_logic"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
+        tests/test_badge_model.c main/badge_model.c main/badge_sync_proto.c \
+        -o "${test_dir}/test_badge_model"
+    "${test_dir}/test_badge_model"
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_pc_bridge.py
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_pc_badge.py
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_font_coverage.py
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_badge_web.py
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
         tests/test_ui_pixel_math.c main/ui_pixel_math.c \
         -o "${test_dir}/test_ui_pixel_math"
@@ -111,10 +117,12 @@ run_firmware_checks() (
     python3 tools/verify_firmware.py "${validation_build_dir}"
     PYTHONDONTWRITEBYTECODE=1 python3 tools/archive_firmware.py create \
         "${validation_build_dir}" --archive-root "${repo_root}/build/firmware"
-    mkdir -p "${repo_root}/build"
+    # 工牌版固件输出到独立目录，避免覆盖旧语音客户端默认读取的
+    # build/FoloToy-AI-Passport-full.bin（该路径保留给纯语音固件）。
+    mkdir -p "${repo_root}/build/pc_badge"
     install -m 0644 \
         "${validation_build_dir}/FoloToy-AI-Passport-full.bin" \
-        "${repo_root}/build/FoloToy-AI-Passport-full.bin"
+        "${repo_root}/build/pc_badge/FoloToy-AI-Passport-full.bin"
     echo "Firmware build: PASS"
 )
 
