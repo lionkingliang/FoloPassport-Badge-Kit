@@ -1,4 +1,4 @@
-# Troubleshooting (FoloPassport Badge)
+# Troubleshooting (FoloPassport-Badge-Kit)
 
 [简体中文](troubleshooting.zh_CN.md) · English
 

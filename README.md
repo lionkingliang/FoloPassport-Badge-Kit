@@ -1,12 +1,12 @@
-# FoloPassport 随身工牌
+# FoloPassport-Badge-Kit（FoloPassport 随身工牌）
 
 [项目架构（中文）](docs/badge/architecture.zh_CN.md) | [Architecture (English)](docs/badge/architecture.md) · [故障排查（中文）](docs/badge/troubleshooting.zh_CN.md) | [Troubleshooting (English)](docs/badge/troubleshooting.md)
 [维护与构建手册（中文）](README.MAINTENANCE_ZH.md) | [Maintenance & Build Guide (English)](README.MAINTENANCE.md) · [运维手册（中文）](README.OPERATIONS_ZH.md) | [Operations Guide (English)](README.OPERATIONS.md)
 [语音识别模型与工具链（中文）](README.VOICE_MODELS_ZH.md) | [Voice Recognition Models Guide (English)](README.VOICE_MODELS.md)
 
-FoloPassport 随身工牌是基于 [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport)（ESP32-C3 / 8 MB Flash / 无 PSRAM / 240×320 屏幕 / 三个按键，背面 NTAG213 被动 NFC 标签）的衍生应用。它把设备做成一块可随时查看、可离线使用的电子工牌：开机默认显示卡片盒，支持个人名片、联系方式、网址、电话、Wi-Fi、文本与图片卡片；同时保留原有的 BLE 语音输入伴侣，并增加语音识别、润色与翻译能力。电脑端配套 Windows 客户端（蓝牙/热点同步、语音识别控制、模型管理、固件烧录），手机端通过设备热点网页编辑。
+FoloPassport-Badge-Kit（FoloPassport 随身工牌）是基于 [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport)（ESP32-C3 / 8 MB Flash / 无 PSRAM / 240×320 屏幕 / 三个按键，背面 NTAG213 被动 NFC 标签）的衍生应用。它把设备做成一块可随时查看、可离线使用的电子工牌：开机默认显示卡片盒，支持个人名片、联系方式、网址、电话、Wi-Fi、文本与图片卡片；同时保留原有的 BLE 语音输入伴侣，并增加语音识别、润色与翻译能力。电脑端配套 Windows 客户端（蓝牙/热点同步、语音识别控制、模型管理、固件烧录），手机端通过设备热点网页编辑。
 
-> 上游仓库为 Gitee `FoloToy/ai-passport`（MIT）。本仓库保留上游提交历史，并在其上包含随身工牌相关改动。
+> 本仓库名为 `FoloPassport-Badge-Kit`，上游仓库为 Gitee `FoloToy/ai-passport`（MIT）。本仓库保留上游提交历史，并在其上包含随身工牌相关改动。
 
 ## 主要功能
 

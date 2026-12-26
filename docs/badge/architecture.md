@@ -1,8 +1,8 @@
-# Architecture (FoloPassport Badge)
+# Architecture (FoloPassport-Badge-Kit)
 
 [简体中文](architecture.zh_CN.md) · English
 
-This document describes the system layout, firmware modules, BLE and hotspot protocols, data model, and desktop client structure of FoloPassport Badge. For quick start and configuration, see the root [README.md](../../README.md).
+This document describes the system layout, firmware modules, BLE and hotspot protocols, data model, and desktop client structure of FoloPassport-Badge-Kit. For quick start and configuration, see the root [README.md](../../README.md).
 
 ## 1. System overview
 

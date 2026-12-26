@@ -1,8 +1,8 @@
-# 项目架构（随身工牌）
+# 项目架构（FoloPassport-Badge-Kit）
 
 简体中文 · [English](architecture.md)
 
-本文说明 FoloPassport 随身工牌的系统组成、固件模块、BLE 与热点协议、数据模型和电脑客户端结构，供开发和排障时参考。快速上手与配置见根目录 [README.md](../../README.md)。
+本文说明 FoloPassport-Badge-Kit 的系统组成、固件模块、BLE 与热点协议、数据模型和电脑客户端结构，供开发和排障时参考。快速上手与配置见根目录 [README.md](../../README.md)。
 
 ## 1. 系统组成
 

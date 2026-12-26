@@ -1,4 +1,4 @@
-# 故障排查（随身工牌）
+# 故障排查（FoloPassport-Badge-Kit）
 
 简体中文 · [English](troubleshooting.md)
 
