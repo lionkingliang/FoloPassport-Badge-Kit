@@ -1,6 +1,6 @@
 # FoloPassport-Badge-Kit（FoloPassport 随身工牌）
 
-[项目架构（中文）](docs/badge/architecture.zh_CN.md) | [Architecture (English)](docs/badge/architecture.md) · [故障排查（中文）](docs/badge/troubleshooting.zh_CN.md) | [Troubleshooting (English)](docs/badge/troubleshooting.md)
+[使用说明（中文）](docs/badge/user-guide.zh_CN.md) | [User Guide (English)](docs/badge/user-guide.md) · [项目架构（中文）](docs/badge/architecture.zh_CN.md) | [Architecture (English)](docs/badge/architecture.md) · [故障排查（中文）](docs/badge/troubleshooting.zh_CN.md) | [Troubleshooting (English)](docs/badge/troubleshooting.md)
 [维护与构建手册（中文）](README.MAINTENANCE_ZH.md) | [Maintenance & Build Guide (English)](README.MAINTENANCE.md) · [运维手册（中文）](README.OPERATIONS_ZH.md) | [Operations Guide (English)](README.OPERATIONS.md)
 [语音识别模型与工具链（中文）](README.VOICE_MODELS_ZH.md) | [Voice Recognition Models Guide (English)](README.VOICE_MODELS.md)
 
@@ -253,6 +253,7 @@ python -m venv .venv
 
 ## 文档导航
 
+- 使用说明（开箱、客户端安装、卡片编辑、语音翻译、刷机与日常步骤）：[中文](docs/badge/user-guide.zh_CN.md) / [English](docs/badge/user-guide.md)
 - 项目架构（模块、启动顺序、BLE 与热点协议、数据格式）：[中文](docs/badge/architecture.zh_CN.md) / [English](docs/badge/architecture.md)
 - 故障排查（蓝牙、校时、识别、看门狗、热点、刷机、模型）：[中文](docs/badge/troubleshooting.zh_CN.md) / [English](docs/badge/troubleshooting.md)
 - 客户端与固件维护手册（路径隔离、产物哈希、打包、烧录）：[中文](README.MAINTENANCE_ZH.md) / [English](README.MAINTENANCE.md)

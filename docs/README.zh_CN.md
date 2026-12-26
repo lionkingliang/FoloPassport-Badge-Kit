@@ -199,6 +199,7 @@ LICENSE                  仓库许可证
 | 入口 | 你可以找到 |
 | --- | --- |
 | [开发指南](/docs/development/README.zh_CN.md) | AI 工作流、工程规范、CI 与发布流程 |
+| [工牌使用说明](/docs/badge/user-guide.zh_CN.md) | 面向使用者的安装、卡片编辑、语音与翻译、校时、NFC 和刷机步骤 |
 | [工牌架构](/docs/badge/architecture.zh_CN.md) · [工牌故障排查](/docs/badge/troubleshooting.zh_CN.md) | 随身工牌模块、BLE/热点协议、数据模型与故障处理 |
 | [AI 技能](/skills/README.zh_CN.md) | 开发、环境准备、构建、真机测试与故障诊断 |
 | [硬件资料](/docs/hardware-design/README.zh_CN.md) | 板卡事实、接口边界、验收清单与排障 |
