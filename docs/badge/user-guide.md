@@ -4,6 +4,8 @@
 
 This guide is for people who use the device and the Windows client, with no development background required. Follow "Quick start" for the first setup, then look up card editing, voice input and translation, date/time, NFC writing, flashing, and troubleshooting as needed. For architecture and protocols see [Architecture](architecture.md); for failure handling see [Troubleshooting](troubleshooting.md).
 
+> Client screenshots are taken from the real interface with sample data. The device screen overview is drawn to match the firmware layout, and the phone web image is an interface illustration.
+
 ## 1. What you need
 
 | Item | Notes |
@@ -38,6 +40,10 @@ Download these three files from the GitHub Release:
 6. Click "Read device" to pull the cards from the device; after editing click "Save card" and then "Sync local to device" to write them back.
 7. To change images or avatars, put the device into "Hotspot mode" and open `http://192.168.4.1` in a phone browser, or switch the client connection mode to "Wi-Fi hotspot" and edit there.
 
+![Badge cards page in the desktop client (sample data)](images/client-badge-personal.png)
+
+*The "Badge cards" page: choose the connection mode and connect/read/sync at the top, edit cards in the middle, and preview NFC content on the right.*
+
 ## 3. Install the desktop client and ASR engine
 
 ### 3.1 Desktop client
@@ -62,7 +68,32 @@ Download these three files from the GitHub Release:
 3. You can also click "Import local model..." to choose an existing model, then "Set as current" or delete it (deletion is limited to files inside the engine `models` directory).
 4. When done, go back to "Settings -> Recognition engine" and click "Test recognition" to confirm it returns correct text.
 
+![Client settings page: recognition engine and models](images/client-settings-recognition.png)
+
+*Top part of Settings: recognition engine, auto-detect and test recognition, plus models and acceleration components. Model paths vary with your installation.*
+
 > Use paths with English letters only and no spaces for tools and models; whisper.cpp handles non-ASCII paths poorly. The default prompt is a fixed Chinese instruction telling the model to transcribe Mandarin speech in Simplified Chinese. Do not change it to English, or the resident recognition server may output English for Chinese speech.
+
+### 3.4 What if the other person does not have Whisper
+
+They do not need Whisper installed beforehand. Choose one option:
+
+1. **Recommended: send the small installer (about 5 MB)**
+   - Send `FoloPassport-ASR-Setup-<version>.exe` from the Release (or let them download it from the Release page). It installs the CPU whisper.cpp tools into `%LOCALAPPDATA%\FoloPassport\ASR` and sets `WHISPER_DIR`.
+   - The installer ships tools only, not models. After installing, open "Settings -> Auto-detect local recognition tools", download Small Q5_1 (about 181 MB, recommended for CPU) or Large v3 Turbo (about 547 MB, recommended for NVIDIA GPUs) under "Models and acceleration components", then click "Test recognition".
+   - This is the easiest path: no Python, no Git, and no existing whisper folder required; the installer wizard is localized in Chinese.
+2. **They already have a whisper folder or model files copied from somewhere**
+   - Put the whole folder in an English-only path without spaces (for example `D:\FoloPassport-ASR\`), containing `bin\Release\whisper-cli.exe`, `whisper-server.exe`, DLLs, and `models\ggml-*.bin` (CUDA builds under `cuda\Release\`).
+   - Click "Auto-detect local recognition tools" under "Settings -> Recognition engine". If it is not found, select "Local command" and point the recognition command at the `whisper-cli.exe` and model in that folder (keep the Chinese prompt).
+   - If they only have model files and no tools: install the tiny installer from option 1 first, then click "Import local model..." to choose the `ggml-*.bin` file.
+   - You can also set the `WHISPER_DIR` environment variable to that folder; auto-detect checks it.
+3. **No local Whisper at all**
+   - In "Settings -> Recognition engine" choose "OpenAI-compatible endpoint (local service or cloud API)", fill in the endpoint URL, API key, and model name from the service provider, then click "Test recognition".
+   - Recognition is handled by a compatible service that you or the recipient provide; it needs network access, and availability and cost depend on that service account. This is the fallback when local Whisper is unavailable.
+4. **NVIDIA GPU acceleration**
+   - Install the CPU tools as in option 1, then download the CUDA component under "Models and acceleration components" (about 702 MB download, about 1.3 GB installed) or use the full CUDA installer if you have it. Without an NVIDIA GPU, CPU + Small is enough.
+
+> Minimum files to send someone: `FoloPassport-Badge.exe` + `FoloPassport-ASR-Setup-<version>.exe`. The firmware `FoloToy-AI-Passport-full.bin` is needed only when they have to reflash the device; models are downloaded in the client or imported from `ggml-*.bin` files.
 
 ## 4. Flash firmware (first use or upgrade)
 
@@ -80,6 +111,10 @@ Download these three files from the GitHub Release:
 ## 5. Device buttons and screens
 
 The badge home screen shows date, time, and lunar date in the top-left corner and battery level in the top-right; the current card fills the middle. Buttons work as follows:
+
+![Device screens and card types overview](images/device-screens.png)
+
+*Device interface overview: drawn to match the firmware layout with sample data; date, time, and lunar display can each be toggled in device settings.*
 
 | Screen | Action | Behavior |
 | --- | --- | --- |
@@ -120,6 +155,10 @@ The device stores up to 12 cards. Fresh storage starts with 4 cards: personal ca
 5. Click "Sync local to device" to write all local cards, settings, and the selected card to the device.
 6. If several devices share the same name, connecting opens a chooser listing each device's name, Bluetooth address, and signal strength, then remembers the choice. Use "Change device" and "Unbind" in the connection bar later. Badge sync and voice listening share the same binding.
 
+![Badge cards page: contact editing and NFC preview](images/client-badge-contact.png)
+
+*Editing a contact card: add, remove, or reorder fields (up to 6), with live NFC content and size estimate on the right.*
+
 Bluetooth is for text cards, settings, and time sync. Uploading images and avatars, and backing up or restoring images, require hotspot mode.
 
 ### 6.2 Edit with the phone hotspot web editor
@@ -129,6 +168,10 @@ Bluetooth is for text cards, settings, and time sync. Uploading images and avata
 3. Open `http://192.168.4.1` in the phone browser. The page can add/edit/delete cards, upload images and avatars with drag-and-zoom cropping, switch the current card, and set date/time/lunar display.
 4. Save as prompted. Opening the page and saving settings both sync the phone's time to the device.
 5. Long-press OK on the device to leave hotspot mode; Bluetooth advertising resumes automatically.
+
+![Phone web editor interface illustration](images/phone-web-editor.png)
+
+*Phone web editor illustration: card type tabs, personal-card avatar, custom contact fields, and save buttons.*
 
 ### 6.3 Image and avatar cropping
 
@@ -170,6 +213,10 @@ Bluetooth is for text cards, settings, and time sync. Uploading images and avata
 3. Hold OK and speak; release to finish recording and send to the computer. After recognition the client pastes the text into the foreground window according to `auto_paste`.
 4. To finish, click "Stop listening" in the client, or double-click OK on the device. After stopping, return to "Badge cards" and click "Connect device" if you need badge sync again.
 
+![Client voice input page](images/client-voice-input.png)
+
+*The "Voice input" page: Start/Stop listening at the top right, the latest recognition result in the middle, and history below.*
+
 Voice screen keys are listed in section 5: Up single click sends Enter, long press disconnects, double click toggles translation; Down single click clears, double click pages, long press undoes.
 
 ### 9.2 Recognition settings
@@ -187,6 +234,10 @@ Voice screen keys are listed in section 5: Up single click sends Enter, long pre
 2. On the device voice screen, **double-click Up** to toggle between "Translate" and "Transcribe"; the bottom hint shows whether translation mode is active. Double clicks during recording or sending are ignored.
 3. When the computer connects for voice input, the client syncs its translation toggle to the device. Switching on the device applies to the current session only and does not modify `config.json`.
 
+![Client settings page: translation and polish](images/client-settings-translation.png)
+
+*Lower part of Settings: translation (output translation only) and text polish; the screenshot has AI translation enabled and polish off.*
+
 ### 9.4 Polish and hotwords (optional)
 
 - "Settings -> Polish" can enable text polishing after recognition; the default endpoint is also DeepSeek. If no API key is configured, polishing is skipped and the raw recognition result is kept.
@@ -202,6 +253,7 @@ Voice screen keys are listed in section 5: Up single click sends Enter, long pre
 | Dictate a paragraph | Client "Voice input" -> "Start listening" -> device "Voice input" -> hold OK and speak -> release -> wait for recognition and paste |
 | Speak Chinese and output English | Enable translation with the AI engine in Settings -> double-click Up on the device voice screen to enter translation mode -> hold OK and speak Chinese |
 | Move to a new computer | Install the ASR installer -> run the client -> auto-detect recognition tools in Settings -> download or import models -> test recognition -> connect the device over Bluetooth; fetch existing cards with "Read device" or restore from backup |
+| Send the client to a colleague without Whisper | Send `FoloPassport-Badge.exe` together with `FoloPassport-ASR-Setup-<version>.exe`; after installing the ASR installer they auto-detect and download models in the client, or switch to an OpenAI-compatible endpoint (see 3.4) |
 | Upgrade firmware | First "Backup (with images)..." in hotspot mode -> flash the new firmware on the "Flash firmware" page -> "Restore backup..." after reboot |
 
 ## 11. Data, updates, and uninstalling
